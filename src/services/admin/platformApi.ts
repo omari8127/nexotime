@@ -31,6 +31,9 @@ function db(): SupabaseClient {
 function explain(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.'
+  if (m.includes('platform_delete_company') && (m.includes('could not find') || m.includes('no matches'))) {
+    return 'Falta preparar la base de datos: ejecute en Supabase el archivo supabase/migrations/020_eliminar_empresas.sql.'
+  }
   if (m.includes('could not find the function') || m.includes('does not exist')) {
     return 'Falta preparar la base de datos: ejecute en Supabase el archivo SQL más reciente que se le entregó.'
   }

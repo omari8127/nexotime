@@ -753,7 +753,10 @@ function DeleteForm({
         await deleteCompany({ companyId: c.id, name: c.name, allowPaid: single && paidTick })
         deleted += 1
       } catch (e) {
-        failed.push(`${c.name}: ${messageOf(e)}`)
+        const message = messageOf(e)
+        // The database is not ready: the same answer would repeat for every company.
+        if (message.startsWith('Falta preparar')) throw new Error(message)
+        failed.push(`${c.name}: ${message}`)
       }
     }
     setProgress('')
