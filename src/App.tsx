@@ -13,6 +13,7 @@ import { CookieNotice } from '@/components/shared/CookieNotice'
 import { UpdateBanner } from '@/components/shared/UpdateBanner'
 import { KioskLockGate } from '@/components/shared/KioskLockGate'
 import { LEGAL_PATHS } from '@/data/legal'
+import { PUBLIC_SIGNUP } from '@/data/signup'
 
 // The first visit (bienvenida / login / registro) loads right away; everything
 // else is split per screen and downloaded when it is first opened, which keeps
@@ -65,6 +66,8 @@ const VacationsPage = page(() => import('@/pages/VacationsPage'), 'VacationsPage
 const ActivationPage = page(() => import('@/pages/portal/ActivationPage'), 'ActivationPage')
 const EmployeePortalPage = page(() => import('@/pages/portal/EmployeePortalPage'), 'EmployeePortalPage')
 const EmployeePortalLink = page(() => import('@/pages/portal/EmployeePortalPage'), 'EmployeePortalLink')
+// The platform owner's own panel: it runs apart from the companies' program.
+const AdminDoor = lazy(() => import('@/pages/admin/AdminDoor').then((m) => ({ default: m.AdminDoor })))
 const NotFoundPage = page(() => import('@/pages/NotFoundPage'), 'NotFoundPage')
 const ClockPage = page(() => import('@/pages/clock/ClockPage'), 'ClockPage')
 const AvisoLegalPage = page(() => import('@/pages/legal/LegalPages'), 'AvisoLegalPage')
@@ -83,6 +86,18 @@ const guard = (permission: Permission, element: ReactNode) => (
 export function App() {
   const location = useLocation()
 
+  // No company session, plan gate or kiosk lock applies to the owner's panel.
+  if (location.pathname.startsWith('/p/')) {
+    return (
+      <>
+        <Suspense fallback={<FullScreenLoader />}>
+          <AdminDoor pathname={location.pathname} />
+        </Suspense>
+        <Toaster />
+      </>
+    )
+  }
+
   return (
     <>
       <AuthBoot />
@@ -94,7 +109,7 @@ export function App() {
         <Routes location={location} key={location.pathname.split('/')[1] || 'root'}>
           <Route path="/bienvenida" element={<WelcomePage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/signup" element={PUBLIC_SIGNUP ? <SignupPage /> : <Navigate to="/bienvenida" replace />} />
           <Route path="/recuperar" element={<RecoverPasswordPage />} />
           <Route path="/nueva-contrasena" element={<ResetPasswordPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />

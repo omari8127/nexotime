@@ -1,7 +1,7 @@
 import type { SubscriptionPlan } from '@/types'
 
 /**
- * What the public page says about plans and payment. The feature split is the real one
+ * What the public page says about plans. The feature split is the real one
  * (src/lib/license/features.ts). Prices are NOT invented: leave `monthlyPrice` as null and the page
  * shows "Solicita tu cotización"; put a number (MXN, per month, before IVA) and it is shown.
  */
@@ -52,21 +52,5 @@ export const PLANS: PlanInfo[] = [
       'Varias sucursales',
       'Varios relojes checadores (3 incluidos)',
     ],
-  },
-]
-
-/** How a company starts and pays today (payments are recorded by hand; see docs/ESTADO.md). */
-export const PAYMENT_STEPS: Array<{ title: string; text: string }> = [
-  {
-    title: 'Crea la cuenta de tu empresa',
-    text: 'Registra a tu empresa y configura tus sucursales, horarios y empleados.',
-  },
-  {
-    title: 'Elige tu plan',
-    text: 'Eliges el plan que te conviene, por mes, y lo cambias cuando tu empresa crezca.',
-  },
-  {
-    title: 'Paga por transferencia o depósito',
-    text: 'Envías tu comprobante y registramos el pago: tu cuenta queda al corriente y lo ves en Configuración → Plan y pago.',
   },
 ]

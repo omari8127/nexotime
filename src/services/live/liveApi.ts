@@ -124,6 +124,10 @@ export async function signIn(email: string, password: string): Promise<LiveBundl
   const profileRow = check(
     await db.from('profiles').select('*').eq('id', data.user.id).single(),
   )
+  if (profileRow.active === false) {
+    await db.auth.signOut()
+    throw new Error('Tu acceso está desactivado. Pregunta a quien administra la cuenta de tu empresa.')
+  }
   await db
     .from('profiles')
     .update({ last_login_at: new Date().toISOString() })
@@ -159,6 +163,10 @@ export async function restoreSession(): Promise<LiveBundle | null> {
   const { data: profileRow, error } = await db.from('profiles').select('*').eq('id', userId).single()
   if (error) throw new Error(error.message)
   if (!profileRow) return null
+  if (profileRow.active === false) {
+    await signOutLive()
+    return null
+  }
 
   return cacheBundle(await fetchLiveBundle(profileRow.company_id as string))
 }

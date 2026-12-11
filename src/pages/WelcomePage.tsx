@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
@@ -20,6 +20,7 @@ import { useLightTheme } from '@/hooks/useLightTheme'
 import { useDataStore } from '@/store/dataStore'
 import { homePathFor } from '@/data/roles'
 import { LegalLinks } from '@/components/shared/LegalLinks'
+import { ContactDetails, ContactDialog } from '@/components/welcome/Contact'
 import {
   BrowserFrame,
   FaceScanScreen,
@@ -31,8 +32,8 @@ import {
   TabletFrame,
 } from '@/components/welcome/ProductIllustrations'
 import { useLiveClock } from '@/hooks/useLiveClock'
-import { LEGAL_ENTITY, copyrightLine } from '@/data/legal'
-import { PAYMENT_STEPS, PLANS } from '@/data/pricing'
+import { copyrightLine } from '@/data/legal'
+import { PLANS } from '@/data/pricing'
 import { PUNCH_STYLE } from '@/lib/punchStyle'
 import { currency, cn } from '@/lib/utils'
 import type { PunchType } from '@/types'
@@ -99,7 +100,7 @@ const MORE = [
 ]
 
 const STEPS = [
-  { title: 'Crea la cuenta de tu empresa', text: 'Datos básicos, sucursales y jornada. Toma unos minutos.' },
+  { title: 'Contáctanos', text: 'Damos de alta la cuenta de tu empresa con sus sucursales y su jornada.' },
   { title: 'Da de alta a tu equipo', text: 'Uno por uno o desde Excel, con su horario y su PIN.' },
   { title: 'Elige cómo van a checar', text: 'Una tablet en la entrada, el celular de cada quien, o ambos.' },
   { title: 'Revisa y exporta', text: 'La asistencia del día, las vacaciones por aprobar y tus reportes.' },
@@ -144,20 +145,6 @@ function Wordmark({ compact }: { compact?: boolean }) {
   )
 }
 
-function PrimaryLink({ to, children, size = 'md' }: { to: string; children: ReactNode; size?: 'md' | 'lg' }) {
-  return (
-    <Link
-      to={to}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300',
-        size === 'lg' ? 'h-12 px-6 text-[15px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-sm',
-      )}
-    >
-      {children}
-    </Link>
-  )
-}
-
 function SecondaryLink({ to, children, size = 'md' }: { to: string; children: ReactNode; size?: 'md' | 'lg' }) {
   return (
     <Link
@@ -169,6 +156,34 @@ function SecondaryLink({ to, children, size = 'md' }: { to: string; children: Re
     >
       {children}
     </Link>
+  )
+}
+
+function ContactButton({
+  onClick,
+  children,
+  variant = 'primary',
+  size = 'md',
+}: {
+  onClick: () => void
+  children: ReactNode
+  variant?: 'primary' | 'secondary' | 'inverted'
+  size?: 'md' | 'lg'
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-colors focus-visible:outline-none focus-visible:ring-4',
+        variant === 'primary' && 'bg-slate-900 text-white shadow-sm hover:bg-slate-800 focus-visible:ring-slate-300',
+        variant === 'secondary' && 'border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50 focus-visible:ring-slate-200',
+        variant === 'inverted' && 'bg-white text-slate-900 hover:bg-slate-100 focus-visible:ring-white/30',
+        size === 'lg' ? 'h-12 px-6 text-[15px]' : 'h-9 px-3 text-[13px] sm:px-4 sm:text-sm',
+      )}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -206,7 +221,7 @@ function FeatureRow({
 
 /**
  * Página pública (quien la abre no ha iniciado sesión): qué es NEXOTIME, cómo se ve, cómo se entra y
- * cómo se paga. Siempre en claro, con sus propios colores (no los del tema guardado): es la primera
+ * a quién contactar. Siempre en claro, con sus propios colores (no los del tema guardado): es la primera
  * impresión del producto y no debe verse distinta según el navegador de quien la abra. El hilo visual
  * son los cuatro colores de los movimientos del día, los mismos del producto.
  */
@@ -218,7 +233,8 @@ export function WelcomePage() {
   const portalLink = (to: string) => (signedIn && to === '/login' ? homePathFor(role) : to)
   const now = useLiveClock()
   const reduce = useReducedMotion()
-  const contact = LEGAL_ENTITY.email ?? LEGAL_ENTITY.phone
+  const [contactOpen, setContactOpen] = useState(false)
+  const openContact = () => setContactOpen(true)
   const hours = now.getHours()
   const kioskTime = `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')} ${hours < 12 ? 'a.m.' : 'p.m.'}`
   // One orchestrated entrance (the hero scene), nothing else animates on its own.
@@ -256,7 +272,7 @@ export function WelcomePage() {
           ) : (
             <div className="flex items-center gap-1.5 sm:gap-2">
               <SecondaryLink to="/login">Iniciar sesión</SecondaryLink>
-              <PrimaryLink to="/signup">Crear cuenta</PrimaryLink>
+              <ContactButton onClick={openContact}>Contactar</ContactButton>
             </div>
           )}
         </div>
@@ -281,10 +297,10 @@ export function WelcomePage() {
               rostro, su credencial o su celular, y tú ves quién llegó, a qué hora y desde dónde.
             </motion.p>
             <motion.div {...enter(0.14, 12)} className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <PrimaryLink to="/signup" size="lg">
-                Crear cuenta de mi empresa
+              <ContactButton onClick={openContact} size="lg">
+                Contactar
                 <ArrowRight className="h-4 w-4" />
-              </PrimaryLink>
+              </ContactButton>
               <SecondaryLink to={signedIn ? homePathFor(role) : '/login'} size="lg">
                 {signedIn ? 'Ir a mi panel' : 'Ya tengo cuenta'}
               </SecondaryLink>
@@ -474,7 +490,7 @@ export function WelcomePage() {
           <div className="max-w-2xl">
             <h2 className="font-display text-[2rem] font-semibold tracking-[-0.03em] text-slate-900">Elige el plan de tu empresa</h2>
             <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
-              Eliges el plan que te conviene y lo cambias cuando tu empresa crezca.
+              Elige el plan que te conviene y contáctanos para activarlo.
             </p>
           </div>
           <div className="mt-12 grid gap-5 lg:grid-cols-3">
@@ -511,41 +527,21 @@ export function WelcomePage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-7 [&>a]:w-full">
-                  {plan.highlight ? (
-                    <PrimaryLink to="/signup" size="lg">
-                      Crear cuenta
-                    </PrimaryLink>
-                  ) : (
-                    <SecondaryLink to="/signup" size="lg">
-                      Crear cuenta
-                    </SecondaryLink>
-                  )}
+                <div className="mt-7 [&>button]:w-full">
+                  <ContactButton onClick={openContact} size="lg" variant={plan.highlight ? 'primary' : 'secondary'}>
+                    Contactar
+                  </ContactButton>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="mt-10 rounded-2xl bg-white p-7 ring-1 ring-slate-200">
-            <h3 className="font-display text-lg font-semibold text-slate-900">Cómo se paga</h3>
-            <ol className="mt-5 grid gap-6 md:grid-cols-3">
-              {PAYMENT_STEPS.map((s, i) => (
-                <li key={s.title} className="flex gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[13px] font-semibold text-white">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{s.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            {contact ? (
-              <p className="mt-6 border-t border-slate-100 pt-5 text-sm text-slate-600">
-                ¿Dudas sobre planes o pagos? Escríbenos: <span className="font-semibold text-slate-900">{contact}</span>
-              </p>
-            ) : null}
+            <h3 className="font-display text-lg font-semibold text-slate-900">¿Te interesa NEXOTIME?</h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+              Las compras en línea todavía no están disponibles. Contáctanos y te atendemos directamente.
+            </p>
+            <ContactDetails className="mt-5" />
           </div>
         </div>
       </section>
@@ -608,16 +604,13 @@ export function WelcomePage() {
               <h2 className="font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.03em] text-white">
                 Pon en orden la asistencia esta semana
               </h2>
-              <p className="mt-2 text-[15px] text-slate-300">Crea la cuenta de tu empresa y empieza a registrar la asistencia hoy mismo.</p>
+              <p className="mt-2 text-[15px] text-slate-300">Contáctanos y empieza a registrar la asistencia de tu empresa.</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                to="/signup"
-                className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-6 text-[15px] font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30"
-              >
-                Crear cuenta de mi empresa
+              <ContactButton onClick={openContact} size="lg" variant="inverted">
+                Contactar
                 <ArrowRight className="h-4 w-4" />
-              </Link>
+              </ContactButton>
               <Link
                 to="/login"
                 className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-white/25 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30"
@@ -634,6 +627,8 @@ export function WelcomePage() {
           <p className="text-xs text-slate-500">{copyrightLine()}</p>
         </footer>
       </section>
+
+      <ContactDialog open={contactOpen} onOpenChange={setContactOpen} />
     </div>
   )
 }

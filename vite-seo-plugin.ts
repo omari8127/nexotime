@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite'
 
 /** Public pages worth indexing. Keep in step with the `index: true` entries of src/components/shared/RouteMeta.tsx. */
-const INDEXABLE = ['/bienvenida', '/signup', '/aviso-legal', '/privacidad', '/terminos', '/cookies']
+const INDEXABLE = ['/bienvenida', '/aviso-legal', '/privacidad', '/terminos', '/cookies']
 
 /** Screens behind the login (or the kiosk): never useful in search results. */
 const PRIVATE = [
@@ -22,7 +22,7 @@ const PRIVATE = [
   '/login',
 ]
 
-const FALLBACK_SITE = 'https://nexotime-gbzq.vercel.app'
+const FALLBACK_SITE = 'https://nexotime.net'
 
 /**
  * The public origin: SITE_URL if set, else the production domain Vercel exposes at build time

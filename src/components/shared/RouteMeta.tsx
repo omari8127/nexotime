@@ -21,7 +21,6 @@ const PUBLIC: Record<string, Meta> = {
   '/signup': {
     title: `Crear cuenta de empresa · ${SITE_NAME}`,
     description: 'Crea la cuenta de tu empresa en NEXOTIME: configura sucursales, empleados y horarios, y conecta tu reloj checador en minutos.',
-    index: true,
   },
   '/login': { title: `Portal de administración · ${SITE_NAME}` },
   '/recuperar': { title: `Recuperar contraseña · ${SITE_NAME}` },

@@ -1,3 +1,4 @@
+import { PUBLIC_SIGNUP } from '@/data/signup'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Loader2, TriangleAlert } from 'lucide-react'
@@ -62,8 +63,8 @@ export function LoginPage() {
       footer={
         <>
           ¿Tu empresa no tiene cuenta todavía?{' '}
-          <Link to="/signup" className="font-semibold text-sky-700 hover:underline">
-            Crear cuenta
+          <Link to={PUBLIC_SIGNUP ? '/signup' : '/bienvenida'} className="font-semibold text-sky-700 hover:underline">
+            {PUBLIC_SIGNUP ? 'Crear cuenta' : 'Contáctanos'}
           </Link>
           <span className="mt-1.5 block">
             ¿Eres empleado?{' '}

@@ -113,3 +113,11 @@ de correr lo anterior.)
 
 Con eso, cualquier empresa puede ir a Configuración → Integraciones → "Conectar con Google Drive" y
 quedar recibiendo su respaldo diario sin que tú hagas nada más por esa empresa.
+
+## Panel del administrador de la plataforma
+
+Migraciones `017_panel_administrador.sql` y `018_seguridad_acceso.sql` (después de la 016). Los
+pasos para registrarte como administrador están al inicio de la 017. La dirección del panel es
+secreta (ver `src/lib/adminDoor.ts`) y pide contraseña más código del celular. Desde ahí se dan de
+alta empresas, se registran pagos y se cambia plan, vencimiento o suspensión. El registro público
+está cerrado (018). Una cuenta activa con fecha de vencimiento se bloquea 5 días después.

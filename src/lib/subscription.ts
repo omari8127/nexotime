@@ -31,10 +31,11 @@ export function evaluateSubscription(sub: Subscription, now: number = Date.now()
     return { allowed: ok, reason: ok ? null : 'trial_expired' }
   }
 
-  if (sub.status === 'active') return { allowed: true, reason: null }
+  // An active account without an end date never expires on its own.
+  if (sub.status === 'active' && !sub.currentPeriodEnd) return { allowed: true, reason: null }
 
-  // past_due: current_period_end is already behind (that is why it is past due) —
-  // give it PAST_DUE_GRACE_DAYS past that date before blocking.
+  // active or past_due with a paid-through date: give it PAST_DUE_GRACE_DAYS past that date
+  // before blocking. Nothing has to flip the status for a lapsed payment to take effect.
   const periodEnd = sub.currentPeriodEnd ? Date.parse(sub.currentPeriodEnd) : now
   const deadline = periodEnd + PAST_DUE_GRACE_DAYS * 24 * 3600_000
   const ok = now <= deadline
