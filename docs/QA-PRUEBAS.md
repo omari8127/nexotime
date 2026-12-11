@@ -99,6 +99,8 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Iniciar sesión con correo y contraseña y pulsar «Entrar al panel»: entra directo, sin pedir código de app de autenticación.
 - [ ] Un empleado (portal) y la cuenta del reloj entran como siempre.
 - [ ] En el reloj, salir al panel solo pide el código de salida (PIN) del reloj.
+- [ ] Con una cuenta de empresa (no la del reloj) en una computadora normal: abrir el reloj checador o el portal del empleado y pulsar «Salir» pide el código de salida. Sin código no se llega al panel, ni por «Ir al panel de administración», ni escribiendo la dirección, ni en una pestaña nueva.
+- [ ] Con el código correcto el panel abre y no vuelve a pedirlo hasta que se vuelva a entrar al reloj o al portal. Iniciar sesión otra vez con la contraseña también lo quita.
 - [ ] Dejar el panel sin tocar 19 minutos: aparece «¿Sigues ahí?»; «Seguir trabajando» lo quita. Sin responder, a los 20 minutos cierra la sesión y manda a Iniciar sesión.
 - [ ] La tablet marcada como reloj nunca cierra sesión por inactividad.
 - [ ] Con un supervisor: Empleados se ve completo, pero no muestra PIN ni credenciales. Con administrador/RH sí (después de correr la migración 021).

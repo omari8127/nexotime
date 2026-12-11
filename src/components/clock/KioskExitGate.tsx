@@ -18,6 +18,7 @@ export function KioskExitGate({
   onClose,
   onSuccess,
   signsOut = false,
+  message,
 }: {
   open: boolean
   expectedPin: string
@@ -25,6 +26,8 @@ export function KioskExitGate({
   onSuccess: () => void
   /** The device has a dedicated account: the code signs it out (there is no panel behind it). */
   signsOut?: boolean
+  /** Replaces the usual explanation under the title. */
+  message?: string
 }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
@@ -96,9 +99,10 @@ export function KioskExitGate({
         </div>
         <p className="mt-3 text-base font-semibold text-slate-900">Código de salida</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {signsOut
-            ? 'Solo el administrador puede cerrar la sesión de esta tablet.'
-            : 'Solo el administrador puede salir del reloj checador.'}
+          {message ??
+            (signsOut
+              ? 'Solo el administrador puede cerrar la sesión de esta tablet.'
+              : 'Solo el administrador puede salir del reloj checador.')}
         </p>
 
         <div

@@ -18,6 +18,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { isStaffRole } from '@/data/roles'
+import { enterSharedMode } from '@/lib/deviceUse'
+import { useDataStore } from '@/store/dataStore'
 import { Input, Label, Textarea } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from '@/components/ui/toast'
@@ -77,6 +80,12 @@ export function EmployeePortalPage() {
   useLightTheme()
   const navigate = useNavigate()
   const [token] = useState(readPortalToken)
+  // A company account signed in on this device (the employee's own number + PIN is what opened this screen):
+  // the panel behind it now needs the exit code.
+  const liveStaff = useDataStore((s) => s.mode === 'live' && isStaffRole(s.currentUser.role))
+  useEffect(() => {
+    if (liveStaff) enterSharedMode()
+  }, [liveStaff])
   const [state, setState] = useState<PortalState | null>(null)
   const [failure, setFailure] = useState('')
   const [tab, setTab] = useState<Tab>('checar')

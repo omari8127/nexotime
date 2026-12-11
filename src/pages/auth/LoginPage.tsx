@@ -6,7 +6,7 @@ import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
-import { setDeviceUse } from '@/lib/deviceUse'
+import { leaveSharedMode, setDeviceUse } from '@/lib/deviceUse'
 import { signIn } from '@/services/live/liveApi'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
@@ -44,6 +44,8 @@ export function LoginPage() {
       toast.success('Bienvenido de nuevo', bundle.company.name)
       // Came in through the "Reloj checador" door: this device is now the company's clock, no questions.
       if (next === '/clock') setDeviceUse('kiosk')
+      // The password was just typed: whoever did is back to working in the panel.
+      leaveSharedMode()
       navigate(next)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.')

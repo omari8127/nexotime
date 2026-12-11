@@ -33,9 +33,9 @@ import { LightStage } from '@/components/clock/LightStage'
 import { LiveTime } from '@/components/clock/LiveTime'
 import { ExitCodeSetup } from '@/components/clock/ExitCodeSetup'
 import { useDeviceUse } from '@/hooks/useDeviceUse'
-import { lockPanel, unlockPanel } from '@/lib/deviceUse'
+import { enterSharedMode, lockPanel, unlockPanel } from '@/lib/deviceUse'
 import { signOutLive } from '@/services/live/liveApi'
-import { can as roleCan } from '@/data/roles'
+import { can as roleCan, isStaffRole } from '@/data/roles'
 import { needsEntryPhoto, photoIsFresh, type PhotoCapture } from '@/lib/photoEvidence'
 import { NumberPinFlow } from '@/components/clock/NumberPinFlow'
 import { KioskExitGate } from '@/components/clock/KioskExitGate'
@@ -228,18 +228,22 @@ export function ClockPage() {
   // The company's dedicated clock account has no panel to unlock: the device is a kiosk by definition and
   // the exit code signs it out, so an administrator can sign in with their own account.
   const dedicatedAccount = mode === 'live' && currentUserRole === 'kiosk'
+  // Any other device signed in with a company account (an administrator's own computer, say) is in the hands of
+  // whoever stands in front of the clock: leaving it for the panel needs the exit code too.
+  const sharedDevice = mode === 'live' && !dedicatedAccount && isStaffRole(currentUserRole)
   useEffect(() => {
     // Arriving at the clock closes the panel again on a kiosk device.
     if (deviceUse === 'kiosk' || dedicatedAccount) lockPanel()
-  }, [deviceUse, dedicatedAccount])
+    else if (sharedDevice) enterSharedMode()
+  }, [deviceUse, dedicatedAccount, sharedDevice])
   // Why a movement could not be registered, shown as a full screen instead of a corner toast.
   const [blockedMessage, setBlockedMessage] = useState('')
   const pendingSync = useSyncStore((s) => s.pending)
 
   // Salir del reloj checador: el botón "Salir" (arriba a la derecha) o un toque al logo. En una tablet que
-  // es reloj checador, o con la cuenta dedicada, pide el código de salida al momento (antes había que
-  // mantener presionado el logo 3 segundos). En cualquier otro equipo sale directo: no hay nada que proteger.
-  const needsExitCode = deviceUse === 'kiosk' || dedicatedAccount
+  // es reloj checador, con la cuenta dedicada, o con la sesión de cualquier persona del panel, pide el código
+  // de salida al momento. Solo la demostración (sin sesión) sale directo: no hay nada que proteger.
+  const needsExitCode = deviceUse === 'kiosk' || dedicatedAccount || sharedDevice
   const requestExit = () => {
     if (needsExitCode) setShowExitGate(true)
     else window.location.assign('/bienvenida')
@@ -1195,7 +1199,7 @@ export function ClockPage() {
       <ExitCodeSetup
         open={
           mode === 'live' &&
-          deviceUse === 'kiosk' &&
+          (deviceUse === 'kiosk' || sharedDevice) &&
           !dedicatedAccount &&
           roleCan(currentUserRole, 'settings.manage') &&
           kiosk.exitPin === KIOSK_DEFAULTS.exitPin

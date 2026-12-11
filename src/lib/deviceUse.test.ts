@@ -3,7 +3,11 @@ import {
   PANEL_UNLOCK_MS,
   getDeviceUse,
   isPanelUnlocked,
+  enterSharedMode,
+  isSharedMode,
+  leaveSharedMode,
   lockPanel,
+  panelLock,
   mustStayAtClock,
   setDeviceUse,
   touchPanel,
@@ -92,5 +96,32 @@ describe('equipo como reloj checador', () => {
     expect(isPanelUnlocked()).toBe(false)
     expect(() => unlockPanel()).not.toThrow()
     expect(() => lockPanel()).not.toThrow()
+  })
+
+  it('un equipo con sesión de empresa que muestra el reloj o el portal pide el código para abrir el panel', () => {
+    expect(isSharedMode()).toBe(false)
+    expect(panelLock(null, isSharedMode(), false)).toBeNull()
+
+    unlockPanel(1_000)
+    enterSharedMode()
+    expect(isSharedMode()).toBe(true)
+    expect(isPanelUnlocked(1_001)).toBe(false) // entrar al reloj cierra el panel que estuviera abierto
+    expect(panelLock(null, isSharedMode(), isPanelUnlocked())).toBe('shared')
+  })
+
+  it('el código correcto abre el panel y deja de ser equipo compartido; una nueva sesión también', () => {
+    enterSharedMode()
+    unlockPanel()
+    expect(isSharedMode()).toBe(false)
+    expect(panelLock(null, isSharedMode(), isPanelUnlocked())).toBeNull()
+
+    enterSharedMode()
+    leaveSharedMode()
+    expect(panelLock(null, isSharedMode(), false)).toBeNull()
+  })
+
+  it('en la tablet marcada como reloj manda el reloj, aunque también sea compartido', () => {
+    expect(panelLock('kiosk', true, false)).toBe('kiosk')
+    expect(panelLock('kiosk', false, true)).toBeNull()
   })
 })

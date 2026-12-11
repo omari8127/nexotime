@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, KeyRound, Loader2, MonitorSmartphone, Smartphone } from 'lucide-react'
@@ -6,7 +6,9 @@ import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
-import { setDeviceUse } from '@/lib/deviceUse'
+import { enterSharedMode, setDeviceUse } from '@/lib/deviceUse'
+import { isStaffRole } from '@/data/roles'
+import { useDataStore } from '@/store/dataStore'
 import { demoPortalAccess, portalApi } from '@/services/portal/portalApi'
 import { readRememberedAccess, rememberAccess, savePortalToken } from '@/services/portal/portalSession'
 import { useAuthStore } from '@/store/authStore'
@@ -39,6 +41,12 @@ export function ActivationPage() {
   const [params] = useSearchParams()
   const signedIn = useAuthStore((s) => s.status === 'authenticated')
   const remembered = readRememberedAccess()
+  const liveStaff = useDataStore((s) => s.mode === 'live' && isStaffRole(s.currentUser.role))
+  // This page is where an employee portal or the clock starts: with a company account signed in, the panel
+  // behind this device now needs the exit code.
+  useEffect(() => {
+    if (signedIn && liveStaff) enterSharedMode()
+  }, [signedIn, liveStaff])
   const sample = demoPortalAccess()
 
   const [mode, setMode] = useState<Mode>(params.get('modo') === 'reloj' ? 'kiosk' : 'employee')
