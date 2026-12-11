@@ -12,7 +12,6 @@ import { RouteMeta } from '@/components/shared/RouteMeta'
 import { CookieNotice } from '@/components/shared/CookieNotice'
 import { UpdateBanner } from '@/components/shared/UpdateBanner'
 import { KioskLockGate } from '@/components/shared/KioskLockGate'
-import { PanelCodeGate, PanelRelock } from '@/components/shared/PanelCodeGate'
 import { LEGAL_PATHS } from '@/data/legal'
 import { PUBLIC_SIGNUP } from '@/data/signup'
 
@@ -103,7 +102,6 @@ export function App() {
   return (
     <>
       <AuthBoot />
-      <PanelRelock />
       <UpdateBanner />
       <RouteMeta />
       <PlanGate>
@@ -115,7 +113,7 @@ export function App() {
           <Route path="/signup" element={PUBLIC_SIGNUP ? <SignupPage /> : <Navigate to="/bienvenida" replace />} />
           <Route path="/recuperar" element={<RecoverPasswordPage />} />
           <Route path="/nueva-contrasena" element={<ResetPasswordPage />} />
-          <Route path="/onboarding" element={<PanelCodeGate><OnboardingPage /></PanelCodeGate>} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/activar" element={<ActivationPage />} />
           <Route path="/empleado" element={<EmployeePortalPage />} />
           <Route path="/empleado/:code" element={<EmployeePortalLink />} />
@@ -136,9 +134,7 @@ export function App() {
             element={
               <OnboardingGate>
                 <KioskLockGate>
-                  <PanelCodeGate>
-                    <AdminLayout />
-                  </PanelCodeGate>
+                  <AdminLayout />
                 </KioskLockGate>
               </OnboardingGate>
             }

@@ -97,7 +97,7 @@ Haz estas pruebas con la tablet ya colocada en su lugar.
 | ☐ | **6.2** Toca 5 veces el logo (o mantenlo 3 segundos), o pulsa **Salir**. Escribe un código de salida equivocado 5 veces. | Pide el código; después de 5 errores se bloquea un tiempo. | |
 | ☐ | **6.3** Cierra la app y vuelve a abrirla desde el ícono. | Vuelve directo al reloj, no al panel. | |
 | ☐ | **6.4** En la tablet intenta abrir una dirección del panel, por ejemplo nexotime.net/empleados. | No entra al panel sin el código. | |
-| ☐ | **6.5** Sal del reloj con el código correcto y entra al panel con una cuenta de administrador. | Pide el código de 6 números de la app de autenticación. | |
+| ☐ | **6.5** Sal del reloj con el código correcto y entra al panel con una cuenta de administrador. | Entra al panel (la cuenta de empresa no usa app de autenticación). | |
 
 ---
 

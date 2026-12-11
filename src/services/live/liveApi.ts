@@ -176,37 +176,6 @@ function cacheBundle(bundle: LiveBundle): LiveBundle {
   return bundle
 }
 
-/** The second step to enter a company's panel (authenticator app, same mechanism as the owner's panel). */
-export type PanelCodeStep =
-  | { step: 'code'; factorId: string }
-  | { step: 'enroll'; factorId: string; qr: string; secret: string }
-
-let readingStep: Promise<PanelCodeStep> | null = null
-
-/** Asks for the code if an authenticator is linked; otherwise starts linking one (first time). */
-export function panelCodeStep(): Promise<PanelCodeStep> {
-  // One at a time: two parallel calls would link two authenticators.
-  readingStep ??= (async (): Promise<PanelCodeStep> => {
-    const auth = client().auth
-    const factors = await auth.mfa.listFactors()
-    if (factors.error) throw new Error(factors.error.message)
-    const verified = factors.data.totp[0] // `totp` only lists the linked (verified) ones
-    if (verified) return { step: 'code', factorId: verified.id }
-    // Half-finished attempts are discarded before starting a new one.
-    for (const stale of factors.data.all) await auth.mfa.unenroll({ factorId: stale.id })
-    const enrolled = await auth.mfa.enroll({ factorType: 'totp', issuer: 'NEXOTIME', friendlyName: `Panel ${Date.now()}` })
-    if (enrolled.error) throw new Error(enrolled.error.message)
-    return { step: 'enroll', factorId: enrolled.data.id, qr: enrolled.data.totp.qr_code, secret: enrolled.data.totp.secret }
-  })().finally(() => {
-    readingStep = null
-  })
-  return readingStep
-}
-
-export async function panelVerifyCode(factorId: string, code: string): Promise<void> {
-  const { error } = await client().auth.mfa.challengeAndVerify({ factorId, code })
-  if (error) throw new Error(error.message)
-}
 export async function signOutLive() {
   const db = client()
   clearSnapshot()
