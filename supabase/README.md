@@ -124,3 +124,5 @@ alta empresas, se registran pagos y se cambia plan, vencimiento o suspensión. E
 está cerrado (018). Una cuenta activa con fecha de vencimiento se bloquea 5 días después.
 La migración `019_soporte.sql` activa **Ayuda y soporte**: cada usuario escribe desde `/soporte` y los
 mensajes llegan a la pestaña "Mensajes" del panel.
+La migración `021_pin_y_rostros_protegidos.sql` hace que el PIN y las credenciales de los empleados solo las lean
+propietario, administrador, RH y la cuenta del reloj (los supervisores ya no).

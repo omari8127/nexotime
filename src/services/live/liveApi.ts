@@ -182,6 +182,19 @@ export async function signOutLive() {
   await db.auth.signOut()
 }
 
+/**
+ * The company's employees. PIN and credentials come only through panel_employees() (migration 021), which
+ * leaves them out for roles that do not need them. Before that migration is run, the plain table is read.
+ */
+async function employeeRows(db: ReturnType<typeof client>, companyId: string): Promise<Record<string, unknown>[]> {
+  const { data, error } = await db.rpc('panel_employees')
+  if (!error) return (data ?? []) as Record<string, unknown>[]
+  if (!error.message.toLowerCase().includes('could not find the function')) throw new Error(error.message)
+  const old = await db.from('employees').select('*').eq('company_id', companyId).order('employee_number')
+  if (old.error) throw new Error(old.error.message)
+  return old.data ?? []
+}
+
 async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
   const db = client()
   const { data: authData } = await db.auth.getUser()
@@ -204,7 +217,7 @@ async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
     db.from('branches').select('*').eq('company_id', companyId).order('name'),
     db.from('schedules').select('*').eq('company_id', companyId).order('name'),
     db.from('profiles').select('*').eq('company_id', companyId),
-    db.from('employees').select('*').eq('company_id', companyId).order('employee_number'),
+    employeeRows(db, companyId),
     db.from('devices').select('*').eq('company_id', companyId),
     db.from('attendance_records').select('*').eq('company_id', companyId).order('date', { ascending: false }).limit(5000),
     db.from('audit_log').select('*').eq('company_id', companyId).order('created_at', { ascending: false }).limit(500),
@@ -226,7 +239,7 @@ async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
     branches: (branchesRes.data ?? []).map(branchFromRow),
     schedules: (schedulesRes.data ?? []).map(scheduleFromRow),
     users,
-    employees: (employeesRes.data ?? []).map(employeeFromRow),
+    employees: employeesRes.map(employeeFromRow),
     devices: (devicesRes.data ?? []).map(deviceFromRow),
     attendance: (attendanceRes.data ?? []).map(attendanceFromRow),
     audit: (auditRes.data ?? []).map(auditFromRow),

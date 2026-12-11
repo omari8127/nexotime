@@ -99,6 +99,9 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Iniciar sesión con correo y contraseña y pulsar «Entrar al panel»: entra directo, sin pedir código de app de autenticación.
 - [ ] Un empleado (portal) y la cuenta del reloj entran como siempre.
 - [ ] En el reloj, salir al panel solo pide el código de salida (PIN) del reloj.
+- [ ] Dejar el panel sin tocar 19 minutos: aparece «¿Sigues ahí?»; «Seguir trabajando» lo quita. Sin responder, a los 20 minutos cierra la sesión y manda a Iniciar sesión.
+- [ ] La tablet marcada como reloj nunca cierra sesión por inactividad.
+- [ ] Con un supervisor: Empleados se ve completo, pero no muestra PIN ni credenciales. Con administrador/RH sí (después de correr la migración 021).
 
 ## 4. Sin conexión
 - [ ] Apagar el Wi‑Fi: checar a 3 personas. Debe decir que quedó guardado y mostrar "Sin conexión".
