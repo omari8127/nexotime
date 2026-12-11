@@ -95,6 +95,14 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] «Ahora no» oculta la franja; no vuelve a salir en 2 semanas.
 - [ ] Panel del administrador: marcar «Recordar este equipo por 30 días» al poner el código, cerrar la pestaña y volver a abrirla: entra directo. Con «Salir» vuelve a pedir contraseña y código.
 
+### 3.10 Código para entrar al panel
+- [ ] Con una cuenta de empresa nueva (sin app ligada): al abrir el panel pide «Protege tu cuenta» con un QR; se escanea con Google/Microsoft Authenticator, se escribe el código y entra.
+- [ ] Cerrar sesión, iniciar sesión otra vez y pulsar «Entrar al panel» en la bienvenida: pide el código de 6 números (no la contraseña de nuevo).
+- [ ] Un código equivocado dice «Código incorrecto o vencido» y no deja entrar.
+- [ ] Dentro del panel, cambiar de pantalla no vuelve a pedirlo; recargar la página, ir a la bienvenida y volver, o abrir el panel desde el reloj, sí lo piden.
+- [ ] Un empleado (portal) y la cuenta del reloj entran como siempre, sin código.
+- [ ] Abrir directamente una dirección del panel (por ejemplo /empleados) con la sesión abierta también pide el código.
+
 ## 4. Sin conexión
 - [ ] Apagar el Wi‑Fi: checar a 3 personas. Debe decir que quedó guardado y mostrar "Sin conexión".
 - [ ] Prender el Wi‑Fi: la cola se envía sola ("Sincronizado") y las checadas aparecen en el panel.
