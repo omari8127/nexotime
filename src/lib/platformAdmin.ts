@@ -50,6 +50,27 @@ export function expiryOf(c: PlatformCompany): string | null {
   return c.subscription_status === 'trialing' ? c.trial_ends_at : c.current_period_end
 }
 
+/** The word to type before deleting several companies at once. */
+export const BULK_DELETE_WORD = 'ELIMINAR'
+
+/** Companies with recorded payments are never part of a bulk delete: they are deleted one by one, on purpose. */
+export function splitForDelete(companies: PlatformCompany[]): { deletable: PlatformCompany[]; withPayments: PlatformCompany[] } {
+  return {
+    deletable: companies.filter((c) => Number(c.total_paid) <= 0),
+    withPayments: companies.filter((c) => Number(c.total_paid) > 0),
+  }
+}
+
+/** What has to be typed to confirm: the company's own name, or the word for several. Case and spaces do not matter. */
+export function deleteConfirmationFor(companies: PlatformCompany[]): string {
+  return companies.length === 1 ? companies[0].name : BULK_DELETE_WORD
+}
+
+export function deleteConfirmed(typed: string, companies: PlatformCompany[]): boolean {
+  if (companies.length === 0) return false
+  return typed.trim().toLowerCase() === deleteConfirmationFor(companies).trim().toLowerCase()
+}
+
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** yyyy-mm-dd of a moment, in this computer's time (what a date input shows). */

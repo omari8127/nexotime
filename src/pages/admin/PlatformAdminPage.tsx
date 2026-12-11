@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Building2, CreditCard, Loader2, LogOut, Plus, RefreshCw, Settings2 } from 'lucide-react'
+import { Building2, CreditCard, Loader2, LogOut, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,8 +11,12 @@ import { Inbox } from '@/pages/admin/Inbox'
 import { MX_TIMEZONES } from '@/data/timezones'
 import { PLAN_LABEL } from '@/lib/license/features'
 import {
+  BULK_DELETE_WORD,
   STATE_LABEL,
   companyState,
+  deleteConfirmationFor,
+  deleteConfirmed,
+  splitForDelete,
   endOfDayIso,
   expiryOf,
   inDays,
@@ -30,6 +34,7 @@ import {
   adminSignOut,
   adminVerifyCode,
   createCompany,
+  deleteCompany,
   listCompanies,
   registerPayment,
   setSubscription,
@@ -224,13 +229,18 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-type Open = { kind: 'new' } | { kind: 'payment' | 'plan'; company: PlatformCompany } | null
+type Open =
+  | { kind: 'new' }
+  | { kind: 'payment' | 'plan'; company: PlatformCompany }
+  | { kind: 'delete'; companies: PlatformCompany[] }
+  | null
 
 function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [companies, setCompanies] = useState<PlatformCompany[] | null>(null)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Open>(null)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
   const [view, setView] = useState<'companies' | 'messages'>('companies')
   const [threads, setThreads] = useState<SupportThread[] | null>(null)
   const [inboxError, setInboxError] = useState('')
@@ -272,6 +282,16 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
     const q = search.trim().toLowerCase()
     return (companies ?? []).filter((c) => !q || `${c.name} ${c.owner_name} ${c.owner_email}`.toLowerCase().includes(q))
   }, [companies, search])
+
+  // Only what still exists: after a delete the old ids simply stop counting.
+  const selected = (companies ?? []).filter((c) => picked.has(c.id))
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   const count = (...states: CompanyState[]) => (companies ?? []).filter((c) => states.includes(companyState(c))).length
   const close = () => setOpen(null)
@@ -338,6 +358,24 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
               </Button>
             </div>
 
+            {companies && companies.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Button variant="ghost" size="sm" onClick={() => setPicked(new Set(shown.map((c) => c.id)))}>
+                  Seleccionar las {shown.length} que se ven
+                </Button>
+                {selected.length > 0 ? (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>
+                      Quitar selección
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={() => setOpen({ kind: 'delete', companies: selected })}>
+                      <Trash2 className="h-4 w-4" /> Eliminar {selected.length === 1 ? 'la seleccionada' : `las ${selected.length} seleccionadas`}…
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
             {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
 
             {companies === null && !error ? (
@@ -357,6 +395,13 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-primary"
+                            aria-label={`Seleccionar ${c.name}`}
+                            checked={picked.has(c.id)}
+                            onChange={() => toggle(c.id)}
+                          />
                           <Building2 className="h-4 w-4 text-muted-foreground" />
                           <h2 className="font-semibold">{c.name}</h2>
                           <Badge variant={STATE_BADGE[state]}>{STATE_LABEL[state]}</Badge>
@@ -372,6 +417,9 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
                         </Button>
                         <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'plan', company: c })}>
                           <Settings2 className="h-4 w-4" /> Cambiar
+                        </Button>
+                        <Button size="sm" variant="ghost" aria-label={`Eliminar ${c.name}`} onClick={() => setOpen({ kind: 'delete', companies: [c] })}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </div>
@@ -396,6 +444,11 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
       </Dialog>
       <Dialog open={open?.kind === 'payment'} onOpenChange={close}>
         <DialogContent>{open?.kind === 'payment' ? <PaymentForm company={open.company} onDone={done} /> : null}</DialogContent>
+      </Dialog>
+      <Dialog open={open?.kind === 'delete'} onOpenChange={close}>
+        <DialogContent>
+          {open?.kind === 'delete' ? <DeleteForm companies={open.companies} onChanged={() => void reload()} onClose={close} /> : null}
+        </DialogContent>
       </Dialog>
       <Dialog open={open?.kind === 'plan'} onOpenChange={close}>
         <DialogContent>{open?.kind === 'plan' ? <PlanForm company={open.company} onDone={done} /> : null}</DialogContent>
@@ -664,6 +717,120 @@ function PlanForm({ company, onDone }: { company: PlatformCompany; onDone: () =>
       <Submit busy={busy} error={error}>
         Guardar
       </Submit>
+    </form>
+  )
+}
+
+/** Confirms and runs the deletion of one company (typing its name) or of several (typing ELIMINAR). */
+function DeleteForm({
+  companies,
+  onChanged,
+  onClose,
+}: {
+  companies: PlatformCompany[]
+  onChanged: () => void
+  onClose: () => void
+}) {
+  const single = companies.length === 1
+  const { deletable, withPayments } = splitForDelete(companies)
+  // One company: it is deleted whatever it has (a paid one with an extra tick). Several: only the unpaid ones.
+  const targets = single ? companies : deletable
+  const needsPaidTick = single && withPayments.length === 1
+  const [typed, setTyped] = useState('')
+  const [paidTick, setPaidTick] = useState(false)
+  const [progress, setProgress] = useState('')
+  const { busy, error, run } = useAction()
+  const phrase = deleteConfirmationFor(targets)
+  const employees = targets.reduce((n, c) => n + Number(c.active_employees), 0)
+  const ready = deleteConfirmed(typed, targets) && (!needsPaidTick || paidTick)
+
+  const submit = run(async () => {
+    let deleted = 0
+    const failed: string[] = []
+    for (const c of targets) {
+      setProgress(`Eliminando ${c.name}… (${deleted + failed.length + 1} de ${targets.length})`)
+      try {
+        await deleteCompany({ companyId: c.id, name: c.name, allowPaid: single && paidTick })
+        deleted += 1
+      } catch (e) {
+        failed.push(`${c.name}: ${messageOf(e)}`)
+      }
+    }
+    setProgress('')
+    if (deleted > 0) {
+      onChanged()
+      toast.success(deleted === 1 ? 'Empresa eliminada' : `${deleted} empresas eliminadas`)
+    }
+    if (failed.length > 0) throw new Error(`No se pudo eliminar: ${failed.join(' · ')}`)
+    onClose()
+  })
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{single ? 'Eliminar empresa' : `Eliminar ${targets.length} empresas`}</DialogTitle>
+        <DialogDescription>
+          Se borra todo lo de {single ? 'esta empresa' : 'estas empresas'}: empleados, asistencia, fotos, incidencias,
+          mensajes y pagos, y los accesos de sus usuarios. <strong>No se puede deshacer.</strong>
+        </DialogDescription>
+      </DialogHeader>
+
+      <ul className="max-h-40 space-y-1 overflow-y-auto rounded-lg bg-secondary p-3 text-sm">
+        {targets.slice(0, 12).map((c) => (
+          <li key={c.id} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate font-medium">{c.name}</span>
+            <span className="shrink-0 text-muted-foreground">{c.owner_email ?? 'sin correo'}</span>
+          </li>
+        ))}
+        {targets.length > 12 ? <li className="text-muted-foreground">y {targets.length - 12} más…</li> : null}
+      </ul>
+      <p className="text-sm text-muted-foreground">
+        {employees} {employees === 1 ? 'empleado activo' : 'empleados activos'} en total.
+      </p>
+
+      {!single && withPayments.length > 0 ? (
+        <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+          {withPayments.length === 1 ? 'Una empresa seleccionada tiene' : `${withPayments.length} empresas seleccionadas tienen`}{' '}
+          pagos registrados y <strong>no se {withPayments.length === 1 ? 'incluye' : 'incluyen'}</strong>: elimínela
+          {withPayments.length === 1 ? '' : 's'} una por una si de verdad quiere borrarla
+          {withPayments.length === 1 ? '' : 's'} ({withPayments.map((c) => c.name).join(', ')}).
+        </p>
+      ) : null}
+
+      {needsPaidTick ? (
+        <label className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-destructive"
+            checked={paidTick}
+            onChange={(e) => setPaidTick(e.target.checked)}
+          />
+          <span>
+            Esta empresa tiene <strong>pagos registrados ({currency(Number(companies[0].total_paid))})</strong>. Entiendo que se
+            borran junto con todo lo demás.
+          </span>
+        </label>
+      ) : null}
+
+      {targets.length > 0 ? (
+        <Field label={single ? `Para confirmar, escriba el nombre: ${phrase}` : `Para confirmar, escriba ${BULK_DELETE_WORD}`}>
+          <Input autoFocus autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={phrase} />
+        </Field>
+      ) : (
+        <p className="text-sm text-muted-foreground">No queda ninguna empresa que se pueda eliminar en grupo.</p>
+      )}
+
+      {progress ? <p className="text-sm text-muted-foreground">{progress}</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      <DialogFooter>
+        <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button type="submit" variant="destructive" disabled={busy || !ready}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          Eliminar para siempre
+        </Button>
+      </DialogFooter>
     </form>
   )
 }

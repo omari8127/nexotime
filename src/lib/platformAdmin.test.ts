@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { companyState, temporaryPassword, type PlatformCompany } from '@/lib/platformAdmin'
+import {
+  BULK_DELETE_WORD,
+  companyState,
+  deleteConfirmationFor,
+  deleteConfirmed,
+  splitForDelete,
+  temporaryPassword,
+  type PlatformCompany,
+} from '@/lib/platformAdmin'
 import { evaluateSubscription } from '@/lib/subscription'
 
 const NOW = Date.parse('2026-12-10T12:00:00Z')
@@ -34,6 +42,30 @@ describe('estado en el panel', () => {
     expect(companyState(company({ subscription_status: 'trialing', trial_ends_at: day(3) }), NOW)).toBe('trial')
     expect(companyState(company({ subscription_status: 'trialing', trial_ends_at: day(-1) }), NOW)).toBe('blocked')
     expect(companyState(company({ subscription_status: 'canceled' }), NOW)).toBe('suspended')
+  })
+})
+
+describe('eliminar empresas', () => {
+  const unpaid = company({ id: 'a', name: 'Prueba Uno', total_paid: 0 })
+  const paid = company({ id: 'b', name: 'Cliente Real', total_paid: 1500 })
+
+  it('las empresas con pagos nunca entran a un borrado en grupo', () => {
+    const { deletable, withPayments } = splitForDelete([unpaid, paid, company({ id: 'c', total_paid: Number('0') })])
+    expect(deletable.map((c) => c.id)).toEqual(['a', 'c'])
+    expect(withPayments.map((c) => c.id)).toEqual(['b'])
+  })
+
+  it('una sola empresa pide su nombre; varias piden la palabra ELIMINAR', () => {
+    expect(deleteConfirmationFor([unpaid])).toBe('Prueba Uno')
+    expect(deleteConfirmationFor([unpaid, paid])).toBe(BULK_DELETE_WORD)
+  })
+
+  it('mayúsculas y espacios de más no estorban, pero un nombre distinto sí', () => {
+    expect(deleteConfirmed('  prueba uno ', [unpaid])).toBe(true)
+    expect(deleteConfirmed('Prueba Dos', [unpaid])).toBe(false)
+    expect(deleteConfirmed('eliminar', [unpaid, paid])).toBe(true)
+    expect(deleteConfirmed('Prueba Uno', [unpaid, paid])).toBe(false)
+    expect(deleteConfirmed('', [])).toBe(false)
   })
 })
 

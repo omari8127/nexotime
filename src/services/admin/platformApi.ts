@@ -184,7 +184,16 @@ export const setSubscription = (input: {
     p_until: input.until,
   })
 
-export const supportThreads = () => call<SupportThread[]>('platform_support_threads')
+/** Deletes one company with all its data and its users. Irreversible; the database re-checks the name and
+ *  refuses a company with payments unless `allowPaid` is set. */
+export const deleteCompany = (input: { companyId: string; name: string; allowPaid?: boolean }) =>
+  call<{ company: string; users: number; employees: number }>('platform_delete_company', {
+    p_company_id: input.companyId,
+    p_name: input.name,
+    p_allow_paid: input.allowPaid ?? false,
+  })
+
+export const supportThreads =() => call<SupportThread[]>('platform_support_threads')
 export const supportThread = (userId: string) => call<SupportMessage[]>('platform_support_thread', { p_user_id: userId })
 export const supportReply = (userId: string, body: string) =>
   call<null>('platform_support_reply', { p_user_id: userId, p_body: body })
