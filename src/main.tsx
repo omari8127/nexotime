@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
 import { applyTheme, useUIStore } from '@/store/uiStore'
 import { installErrorReporting } from '@/lib/errorReport'
 import { watchForUpdates } from '@/lib/appUpdate'
+import '@/hooks/useInstallApp' // starts listening for the browser's install offer right away
 import '@/index.css'
 
 applyTheme(useUIStore.getState().theme)

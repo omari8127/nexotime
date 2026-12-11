@@ -6,6 +6,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { PlatformCompany } from '@/lib/platformAdmin'
+import { adminStorage, clearRemembered, rememberedUntil, setRemembered } from '@/lib/adminRemember'
 import type { SupportMessage, SupportThread } from '@/lib/support'
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types'
 
@@ -19,7 +20,8 @@ function db(): SupabaseClient {
   instance ??= createClient(url, anonKey, {
     auth: {
       storageKey: 'nexotime.admin.auth',
-      storage: window.sessionStorage,
+      // The tab's own storage, or the browser's lasting one while this computer is remembered (adminRemember).
+      storage: adminStorage(window.localStorage, window.sessionStorage),
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: false,
@@ -102,13 +104,30 @@ export async function adminSignIn(email: string, password: string): Promise<Admi
   return session
 }
 
-export async function adminVerifyCode(factorId: string, code: string): Promise<AdminSession> {
+/** Until when this computer skips the code (epoch ms), or null when it asks for it every time. */
+export function adminRememberedUntil(): number | null {
+  try {
+    return rememberedUntil(window.localStorage)
+  } catch {
+    return null
+  }
+}
+
+/** emember: keep the session on this computer for 30 days, so the code is not asked again meanwhile. */
+export async function adminVerifyCode(factorId: string, code: string, remember = false): Promise<AdminSession> {
+  // Marked BEFORE verifying: the session that the code unlocks is saved the moment it is created.
+  if (remember) setRemembered(window.localStorage)
   const { error } = await db().auth.mfa.challengeAndVerify({ factorId, code })
-  if (error) throw new Error(explain(error.message))
+  if (error) {
+    if (remember) clearRemembered(window.localStorage)
+    throw new Error(explain(error.message))
+  }
   return adminSession()
 }
 
+/** Signing out also forgets this computer: the next visit asks for the password and the code. */
 export async function adminSignOut(): Promise<void> {
+  clearRemembered(window.localStorage)
   await db().auth.signOut()
 }
 

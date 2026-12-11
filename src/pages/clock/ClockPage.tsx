@@ -52,6 +52,7 @@ import { KIOSK_DEFAULTS, kioskDevice, pickKioskBranch, punchableEmployees, resol
 import { CODE_ERROR_TEXT, credentialValue, findEmployeeByCode } from '@/lib/credentials'
 import { useClockReader, useLiveClock, formatClockTime } from '@/hooks/useLiveClock'
 import { useFullscreen } from '@/hooks/useFullscreen'
+import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useToday } from '@/hooks/useToday'
 import { useGeolocation } from '@/hooks/useGeolocation'
@@ -469,6 +470,7 @@ export function ClockPage() {
 
   return (
     <div className="grid min-h-dvh bg-slate-100 text-slate-900 lg:grid-cols-[minmax(340px,40%)_minmax(0,1fr)]">
+      <InstallAppBanner floating />
       <PreparingScreen
         show={booting}
         title="Preparando el reloj checador"

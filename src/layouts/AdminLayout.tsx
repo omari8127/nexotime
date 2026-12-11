@@ -7,6 +7,7 @@ import { NexotimeLogo } from '@/components/shared/Logo'
 import { BranchSelector } from '@/components/shared/BranchSelector'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { PageSkeleton } from '@/components/shared/Loaders'
+import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
 import { useUIStore, applyTheme } from '@/store/uiStore'
 import { useDataStore } from '@/store/dataStore'
 import { copyrightLine } from '@/data/legal'
@@ -60,6 +61,7 @@ export function AdminLayout() {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        <InstallAppBanner />
         <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card/80 px-4 backdrop-blur sm:px-6">
           <div className="flex items-center gap-3">
             <button

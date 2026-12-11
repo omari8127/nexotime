@@ -88,6 +88,13 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Una persona que checa en un festivo aparece normal, y en Cierre de periodo su tarjeta dice «1 trabajado (doble)»; quien descansó dice «1 descansado».
 - [ ] El Excel del cierre trae las columnas «Festivos trabajados (pago doble)» y «Festivos descansados».
 
+### 3.9 Instalar como app y equipo recordado
+- [ ] En Chrome de un Android con cuenta activa aparece la franja «Instala NEXOTIME como app»; «Instalar app» abre el cuadro de instalación del navegador (o los pasos, si el navegador no lo ofrece). Ya instalada, abrir desde el ícono es pantalla completa y la franja no aparece.
+- [ ] En un iPad/iPhone con Safari: «Instalar app» muestra los pasos de Compartir → Agregar a pantalla de inicio; el ícono abre sin barra del navegador.
+- [ ] En un iPad del reloj: abrir desde el ícono, iniciar sesión con la cuenta del reloj y comprobar que cae en `/clock`.
+- [ ] «Ahora no» oculta la franja; no vuelve a salir en 2 semanas.
+- [ ] Panel del administrador: marcar «Recordar este equipo por 30 días» al poner el código, cerrar la pestaña y volver a abrirla: entra directo. Con «Salir» vuelve a pedir contraseña y código.
+
 ## 4. Sin conexión
 - [ ] Apagar el Wi‑Fi: checar a 3 personas. Debe decir que quedó guardado y mostrar "Sin conexión".
 - [ ] Prender el Wi‑Fi: la cola se envía sola ("Sincronizado") y las checadas aparecen en el panel.

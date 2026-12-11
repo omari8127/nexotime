@@ -31,6 +31,7 @@ import { currency } from '@/lib/utils'
 import {
   adminSession,
   adminSignIn,
+  adminRememberedUntil,
   adminSignOut,
   adminVerifyCode,
   createCompany,
@@ -88,7 +89,9 @@ export function PlatformAdminPage() {
   const signOut = useCallback(() => {
     void adminSignOut().finally(() => setSession(null))
   }, [])
-  useIdleSignOut(session?.step === 'ready', signOut)
+  // A remembered computer is the owner's own: it stays signed in (until the 30 days or "Salir") instead of closing after 15 minutes.
+  const remembered = session?.step === 'ready' && adminRememberedUntil() !== null
+  useIdleSignOut(session?.step === 'ready' && !remembered, signOut)
 
   if (session === undefined) {
     return (
@@ -99,7 +102,7 @@ export function PlatformAdminPage() {
   }
   if (!session) return <SignIn onSignedIn={setSession} initialError={bootError} />
   if (session.step !== 'ready') return <SecondStep session={session} onDone={setSession} onCancel={signOut} />
-  return <Panel email={session.email} onSignOut={signOut} />
+  return <Panel email={session.email} onSignOut={signOut} rememberedUntil={adminRememberedUntil()} />
 }
 
 function useIdleSignOut(active: boolean, signOut: () => void) {
@@ -174,8 +177,9 @@ function SecondStep({
   onCancel: () => void
 }) {
   const [code, setCode] = useState('')
+  const [remember, setRemember] = useState(false)
   const { busy, error, run } = useAction()
-  const submit = run(async () => onDone(await adminVerifyCode(session.factorId, code)))
+  const submit = run(async () => onDone(await adminVerifyCode(session.factorId, code, remember)))
   const enrolling = session.step === 'enroll'
 
   return (
@@ -206,6 +210,20 @@ function SecondStep({
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           />
         </Field>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-primary"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          <span>
+            Recordar este equipo por 30 días
+            <span className="block text-xs text-muted-foreground">
+              No volverá a pedir el código aquí. Úselo solo en su computadora personal; «Salir» lo olvida.
+            </span>
+          </span>
+        </label>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -235,7 +253,15 @@ type Open =
   | { kind: 'delete'; companies: PlatformCompany[] }
   | null
 
-function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+function Panel({
+  email,
+  onSignOut,
+  rememberedUntil,
+}: {
+  email: string
+  onSignOut: () => void
+  rememberedUntil: number | null
+}) {
   const [companies, setCompanies] = useState<PlatformCompany[] | null>(null)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
@@ -309,6 +335,11 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
             <Badge variant="secondary">Administración</Badge>
           </div>
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            {rememberedUntil ? (
+              <span className="hidden text-xs md:inline" title="Salir olvida este equipo">
+                Equipo recordado hasta el {date(new Date(rememberedUntil).toISOString())}
+              </span>
+            ) : null}
             <span className="hidden sm:inline">{email}</span>
             <Button variant="ghost" size="sm" onClick={onSignOut}>
               <LogOut className="h-4 w-4" /> Salir
