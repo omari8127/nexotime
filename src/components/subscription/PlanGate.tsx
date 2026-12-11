@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Ban, CalendarX2, CreditCard, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NexotimeLogo } from '@/components/shared/Logo'
+import { SupportChat } from '@/components/support/SupportChat'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
 import { restoreSession, signOutLive } from '@/services/live/liveApi'
@@ -46,6 +48,9 @@ function BlockedScreen({ reason }: { reason: BlockReason }) {
   const switchToDemo = useDataStore((s) => s.switchToDemo)
   const hydrateLive = useDataStore((s) => s.hydrateLive)
   const [busy, setBusy] = useState(false)
+  const [help, setHelp] = useState(false)
+  // The time clock account has no support conversation (migration 019 refuses it).
+  const canWrite = useDataStore((s) => s.currentUser.role !== 'kiosk')
 
   const retry = async () => {
     setBusy(true)
@@ -79,6 +84,18 @@ function BlockedScreen({ reason }: { reason: BlockReason }) {
           Cerrar sesión
         </Button>
       </div>
+      {canWrite ? (
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => setHelp(true)}>
+          Escribir a soporte
+        </Button>
+      ) : null}
+      <Dialog open={help} onOpenChange={setHelp}>
+        <DialogContent>
+          <DialogTitle>Soporte NEXOTIME</DialogTitle>
+          <DialogDescription className="mb-3 mt-1">La respuesta aparece aquí mismo.</DialogDescription>
+          <SupportChat />
+        </DialogContent>
+      </Dialog>
     </Shell>
   )
 }

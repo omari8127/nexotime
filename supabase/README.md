@@ -121,3 +121,5 @@ pasos para registrarte como administrador están al inicio de la 017. La direcci
 secreta (ver `src/lib/adminDoor.ts`) y pide contraseña más código del celular. Desde ahí se dan de
 alta empresas, se registran pagos y se cambia plan, vencimiento o suspensión. El registro público
 está cerrado (018). Una cuenta activa con fecha de vencimiento se bloquea 5 días después.
+La migración `019_soporte.sql` activa **Ayuda y soporte**: cada usuario escribe desde `/soporte` y los
+mensajes llegan a la pestaña "Mensajes" del panel.

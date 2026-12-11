@@ -7,6 +7,7 @@ import { Input, Label } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { toast } from '@/components/ui/toast'
 import { NexotimeLogo } from '@/components/shared/Logo'
+import { Inbox } from '@/pages/admin/Inbox'
 import { MX_TIMEZONES } from '@/data/timezones'
 import { PLAN_LABEL } from '@/lib/license/features'
 import {
@@ -21,6 +22,7 @@ import {
   type CompanyState,
   type PlatformCompany,
 } from '@/lib/platformAdmin'
+import type { SupportThread } from '@/lib/support'
 import { currency } from '@/lib/utils'
 import {
   adminSession,
@@ -31,6 +33,7 @@ import {
   listCompanies,
   registerPayment,
   setSubscription,
+  supportThreads,
   type AdminSession,
 } from '@/services/admin/platformApi'
 import type { SubscriptionPlan } from '@/types'
@@ -228,6 +231,29 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [open, setOpen] = useState<Open>(null)
+  const [view, setView] = useState<'companies' | 'messages'>('companies')
+  const [threads, setThreads] = useState<SupportThread[] | null>(null)
+  const [inboxError, setInboxError] = useState('')
+
+  const reloadThreads = useCallback(async () => {
+    try {
+      setThreads(await supportThreads())
+      setInboxError('')
+    } catch (e) {
+      setInboxError(messageOf(e))
+    }
+  }, [])
+
+  // New messages show up by themselves while the panel is open.
+  useEffect(() => {
+    const first = window.setTimeout(() => void reloadThreads(), 0)
+    const timer = window.setInterval(() => void reloadThreads(), 30_000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+  }, [reloadThreads])
+  const unread = (threads ?? []).reduce((sum, t) => sum + t.unread, 0)
 
   const reload = useCallback(async () => {
     try {
@@ -272,76 +298,95 @@ function Panel({ email, onSignOut }: { email: string; onSignOut: () => void }) {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Empresas" value={companies?.length ?? 0} />
-          <Stat label="Activas" value={count('active')} />
-          <Stat label="En prueba" value={count('trial')} />
-          <Stat label="Por atender" value={count('overdue', 'blocked')} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            aria-label="Buscar empresa o correo"
-            placeholder="Buscar empresa o correo"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="min-w-0 flex-1"
-          />
-          <Button variant="secondary" size="icon" aria-label="Actualizar la lista" onClick={() => void reload()}>
-            <RefreshCw className="h-4 w-4" />
+        <div className="flex gap-2">
+          <Button variant={view === 'companies' ? 'default' : 'secondary'} onClick={() => setView('companies')}>
+            Empresas
           </Button>
-          <Button onClick={() => setOpen({ kind: 'new' })}>
-            <Plus className="h-4 w-4" /> Nueva empresa
+          <Button variant={view === 'messages' ? 'default' : 'secondary'} onClick={() => setView('messages')}>
+            Mensajes
+            {unread > 0 ? (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-amber-950">
+                {unread}
+              </span>
+            ) : null}
           </Button>
         </div>
 
-        {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+        {view === 'messages' ? <Inbox threads={threads} error={inboxError} onChanged={reloadThreads} /> : null}
+        {view === 'companies' ? (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="Empresas" value={companies?.length ?? 0} />
+              <Stat label="Activas" value={count('active')} />
+              <Stat label="En prueba" value={count('trial')} />
+              <Stat label="Por atender" value={count('overdue', 'blocked')} />
+            </div>
 
-        {companies === null && !error ? (
-          <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
-        ) : null}
-        {companies && shown.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            {companies.length === 0 ? 'Todavía no hay empresas. Dé de alta la primera.' : 'Ninguna empresa coincide con la búsqueda.'}
-          </p>
-        ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label="Buscar empresa o correo"
+                placeholder="Buscar empresa o correo"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="min-w-0 flex-1"
+              />
+              <Button variant="secondary" size="icon" aria-label="Actualizar la lista" onClick={() => void reload()}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+              <Button onClick={() => setOpen({ kind: 'new' })}>
+                <Plus className="h-4 w-4" /> Nueva empresa
+              </Button>
+            </div>
 
-        <ul className="space-y-3">
-          {shown.map((c) => {
-            const state = companyState(c)
-            return (
-              <li key={c.id} className="rounded-xl border border-border bg-card p-4 shadow-xs">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Building2 className="h-4 w-4 text-muted-foreground" />
-                      <h2 className="font-semibold">{c.name}</h2>
-                      <Badge variant={STATE_BADGE[state]}>{STATE_LABEL[state]}</Badge>
-                      <Badge variant="outline">{PLAN_LABEL[c.plan]}</Badge>
+            {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
+
+            {companies === null && !error ? (
+              <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+            ) : null}
+            {companies && shown.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                {companies.length === 0 ? 'Todavía no hay empresas. Dé de alta la primera.' : 'Ninguna empresa coincide con la búsqueda.'}
+              </p>
+            ) : null}
+
+            <ul className="space-y-3">
+              {shown.map((c) => {
+                const state = companyState(c)
+                return (
+                  <li key={c.id} className="rounded-xl border border-border bg-card p-4 shadow-xs">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          <h2 className="font-semibold">{c.name}</h2>
+                          <Badge variant={STATE_BADGE[state]}>{STATE_LABEL[state]}</Badge>
+                          <Badge variant="outline">{PLAN_LABEL[c.plan]}</Badge>
+                        </div>
+                        <p className="mt-1 break-all text-sm text-muted-foreground">
+                          {c.owner_name ?? 'Sin responsable'} · {c.owner_email ?? 'sin correo'}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={() => setOpen({ kind: 'payment', company: c })}>
+                          <CreditCard className="h-4 w-4" /> Registrar pago
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'plan', company: c })}>
+                          <Settings2 className="h-4 w-4" /> Cambiar
+                        </Button>
+                      </div>
                     </div>
-                    <p className="mt-1 break-all text-sm text-muted-foreground">
-                      {c.owner_name ?? 'Sin responsable'} · {c.owner_email ?? 'sin correo'}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={() => setOpen({ kind: 'payment', company: c })}>
-                      <CreditCard className="h-4 w-4" /> Registrar pago
-                    </Button>
-                    <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'plan', company: c })}>
-                      <Settings2 className="h-4 w-4" /> Cambiar
-                    </Button>
-                  </div>
-                </div>
-                <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                  <Datum label="Vence" value={expiryOf(c) ? date(expiryOf(c)) : 'Sin fecha'} />
-                  <Datum label="Empleados activos" value={c.active_employees} />
-                  <Datum label="Pagado en total" value={currency(Number(c.total_paid))} />
-                  <Datum label="Último ingreso" value={date(c.last_login_at)} />
-                </dl>
-              </li>
-            )
-          })}
-        </ul>
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                      <Datum label="Vence" value={expiryOf(c) ? date(expiryOf(c)) : 'Sin fecha'} />
+                      <Datum label="Empleados activos" value={c.active_employees} />
+                      <Datum label="Pagado en total" value={currency(Number(c.total_paid))} />
+                      <Datum label="Último ingreso" value={date(c.last_login_at)} />
+                    </dl>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        ) : null}
       </main>
 
       <Dialog open={open?.kind === 'new'} onOpenChange={close}>

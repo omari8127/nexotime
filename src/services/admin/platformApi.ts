@@ -6,6 +6,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { PlatformCompany } from '@/lib/platformAdmin'
+import type { SupportMessage, SupportThread } from '@/lib/support'
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -31,7 +32,7 @@ function explain(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login')) return 'Correo o contraseña incorrectos.'
   if (m.includes('could not find the function') || m.includes('does not exist')) {
-    return 'Falta preparar la base de datos: ejecute supabase/migrations/017_panel_administrador.sql en Supabase.'
+    return 'Falta preparar la base de datos: ejecute en Supabase el archivo SQL más reciente que se le entregó.'
   }
   if (m.includes('totp') || m.includes('mfa')) return 'Código incorrecto o vencido. Escriba el que muestra su app en este momento.'
   if (m.includes('already registered')) {
@@ -182,3 +183,8 @@ export const setSubscription = (input: {
     p_status: input.status,
     p_until: input.until,
   })
+
+export const supportThreads = () => call<SupportThread[]>('platform_support_threads')
+export const supportThread = (userId: string) => call<SupportMessage[]>('platform_support_thread', { p_user_id: userId })
+export const supportReply = (userId: string, body: string) =>
+  call<null>('platform_support_reply', { p_user_id: userId, p_body: body })

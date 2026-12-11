@@ -20,6 +20,7 @@ const PRIVATE = [
   '/configuracion',
   '/integraciones',
   '/login',
+  '/soporte',
 ]
 
 const FALLBACK_SITE = 'https://nexotime.net'

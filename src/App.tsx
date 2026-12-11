@@ -68,6 +68,7 @@ const EmployeePortalPage = page(() => import('@/pages/portal/EmployeePortalPage'
 const EmployeePortalLink = page(() => import('@/pages/portal/EmployeePortalPage'), 'EmployeePortalLink')
 // The platform owner's own panel: it runs apart from the companies' program.
 const AdminDoor = lazy(() => import('@/pages/admin/AdminDoor').then((m) => ({ default: m.AdminDoor })))
+const SupportPage = page(() => import('@/pages/SupportPage'), 'SupportPage')
 const NotFoundPage = page(() => import('@/pages/NotFoundPage'), 'NotFoundPage')
 const ClockPage = page(() => import('@/pages/clock/ClockPage'), 'ClockPage')
 const AvisoLegalPage = page(() => import('@/pages/legal/LegalPages'), 'AvisoLegalPage')
@@ -139,6 +140,7 @@ export function App() {
             }
           >
             <Route path="/" element={guard('dashboard.view', <DashboardPage />)} />
+            <Route path="/soporte" element={<SupportPage />} />
             <Route path="/mi-asistencia" element={guard('self.view', <MyAttendancePage />)} />
             <Route path="/empleados" element={guard('employees.view', <EmployeesPage />)} />
             <Route path="/empleados/:id" element={guard('employees.view', <EmployeeProfilePage />)} />

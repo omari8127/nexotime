@@ -20,6 +20,7 @@ import { ROLES } from '@/data/roles'
 import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 import { signOutLive } from '@/services/live/liveApi'
+import { SupportLink } from '@/components/support/SupportLink'
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
@@ -123,6 +124,8 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           <MonitorCheck className="h-[18px] w-[18px] shrink-0" />
           {!collapsed && <span>Abrir reloj checador</span>}
         </button>
+
+        {currentUser.role !== 'kiosk' ? <SupportLink collapsed={collapsed} onNavigate={onNavigate} /> : null}
 
         <Dropdown
           align="start"

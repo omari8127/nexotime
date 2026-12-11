@@ -70,6 +70,7 @@ const PRIVATE_TITLES: [prefix: string, title: string][] = [
   ['/usuarios', 'Usuarios'],
   ['/auditoria', 'Auditoría'],
   ['/configuracion', 'Configuración'],
+  ['/soporte', 'Ayuda y soporte'],
   ['/integraciones', 'Integraciones'],
 ]
 
