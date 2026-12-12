@@ -8,6 +8,7 @@ import { BranchSelector } from '@/components/shared/BranchSelector'
 import { NotificationBell } from '@/components/shared/NotificationBell'
 import { PageSkeleton } from '@/components/shared/Loaders'
 import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
+import { SetupGuide } from '@/components/shared/SetupGuide'
 import { PanelIdleGuard } from '@/components/shared/PanelIdleGuard'
 import { useUIStore, applyTheme } from '@/store/uiStore'
 import { useDataStore } from '@/store/dataStore'
@@ -91,6 +92,7 @@ export function AdminLayout() {
             <p className="mt-10 text-center text-xs text-muted-foreground">{copyrightLine()}</p>
           </div>
         </main>
+        <SetupGuide />
       </div>
     </div>
   )

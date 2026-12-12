@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Building2, ChevronRight, MapPin, MonitorSmartphone, Plus, Users } from 'lucide-react'
 import { PageHeader, EmptyState } from '@/components/shared/PageHeader'
 import { Card, CardContent } from '@/components/ui/card'
@@ -13,6 +13,9 @@ export function BranchesPage() {
   const { branches, employees, devices, attendance } = useScopedData()
   const { can } = usePermissions()
   const [open, setOpen] = useState(false)
+  // The "Primeros pasos" guide arrives with ?nuevo=1 to open the form.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('nuevo') === '1' && can('branches.manage')
   const today = useToday()
 
   const stats = useMemo(() => {
@@ -111,7 +114,13 @@ export function BranchesPage() {
         </div>
       )}
 
-      <BranchFormDialog open={open} onOpenChange={setOpen} />
+      <BranchFormDialog
+        open={open || asked}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next && asked) setParams({}, { replace: true })
+        }}
+      />
     </div>
   )
 }

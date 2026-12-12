@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, MoreHorizontal, Printer, QrCode, ScanFace, Search, Upload, UserPlus, Users } from 'lucide-react'
 import { PageHeader, EmptyState } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -107,6 +107,8 @@ export function EmployeesPage() {
   const [position, setPosition] = useState('all')
   const [status, setStatus] = useState('all')
   const [addOpen, setAddOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const askedNew = params.get('nuevo') === '1'
   const [editing, setEditing] = useState<Employee | undefined>()
   // Kept as an id so the dialog shows the fresh codes right after "Regenerar códigos".
   const [badgeId, setBadgeId] = useState<string | undefined>()
@@ -411,7 +413,13 @@ export function EmployeesPage() {
         rostro se reconoce aunque se vaya el Internet.
       </p>
 
-      <EmployeeFormDialog open={addOpen} onOpenChange={setAddOpen} />
+      <EmployeeFormDialog
+        open={addOpen || (askedNew && can('employees.create'))}
+        onOpenChange={(next) => {
+          setAddOpen(next)
+          if (!next && askedNew) setParams({}, { replace: true })
+        }}
+      />
       <EmployeeFormDialog
         open={!!editing}
         onOpenChange={(o) => !o && setEditing(undefined)}

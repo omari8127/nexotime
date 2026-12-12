@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 import { signOutLive } from '@/services/live/liveApi'
 import { SupportLink } from '@/components/support/SupportLink'
+import { useSetupSteps } from '@/hooks/useSetupSteps'
+import { missingMenus } from '@/lib/setupSteps'
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
@@ -48,6 +50,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     (s) => s.incidencias.filter((i) => i.type === 'vacaciones' && i.status === 'pending').length,
   )
   const badgeFor = (to: string) => (to === '/vacaciones' && can('incidencias.review') ? pendingVacations : 0)
+
+  // A new company: what it still has to create is painted red (see SetupGuide).
+  const missing = missingMenus(useSetupSteps().steps)
 
   const hasReports = useFeature('reports')
   const hasAudit = useFeature('audit')
@@ -92,7 +97,18 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   />
                 ) : null}
                 <item.icon className="h-[18px] w-[18px] shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && <span className={missing.has(item.to) ? 'font-semibold text-rose-400' : undefined}>{item.label}</span>}
+                {missing.has(item.to) ? (
+                  <span
+                    title="Falta: créalo para empezar"
+                    className={cn(
+                      'rounded-full bg-rose-500 text-[11px] font-bold text-white',
+                      collapsed ? 'absolute right-2 top-1.5 h-2.5 w-2.5' : 'ml-auto px-2 py-0.5',
+                    )}
+                  >
+                    {collapsed ? null : 'Falta'}
+                  </span>
+                ) : null}
                 {badgeFor(item.to) > 0 ? (
                   <span
                     className={cn(

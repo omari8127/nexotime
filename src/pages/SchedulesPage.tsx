@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CalendarPlus, Clock, PencilLine, Users } from 'lucide-react'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -16,6 +17,9 @@ export function SchedulesPage() {
   const { employees } = useScopedData()
   const { can } = usePermissions()
   const [open, setOpen] = useState(false)
+  // The "Primeros pasos" guide arrives with ?nuevo=1 to open the form.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('nuevo') === '1'
   const [editing, setEditing] = useState<Schedule | undefined>()
 
   const countBySchedule = useMemo(() => {
@@ -110,7 +114,14 @@ export function SchedulesPage() {
         })}
       </div>
 
-      <ScheduleFormDialog open={open} onOpenChange={setOpen} schedule={editing} />
+      <ScheduleFormDialog
+        open={open || (asked && can('schedules.manage'))}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next && asked) setParams({}, { replace: true })
+        }}
+        schedule={editing}
+      />
     </div>
   )
 }

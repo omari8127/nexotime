@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { Avatar } from '@/components/ui/misc'
 import { Badge } from '@/components/ui/badge'
 import { toast } from '@/components/ui/toast'
+import { useNavigate } from 'react-router-dom'
 import { useDataStore } from '@/store/dataStore'
 import { useScopedData } from '@/hooks/useScopedData'
 import { useToday } from '@/hooks/useToday'
@@ -49,6 +50,14 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
   const addEmployee = useDataStore((s) => s.addEmployee)
   const updateEmployee = useDataStore((s) => s.updateEmployee)
   const currentUser = useDataStore((s) => s.currentUser)
+  const navigate = useNavigate()
+  // A new company may not have them yet, and an employee needs both.
+  const noBranch = allBranches.length === 0
+  const noSchedule = schedules.length === 0
+  const goCreate = (to: string) => {
+    onOpenChange(false)
+    navigate(to)
+  }
   const today = useToday()
 
   const positionOptions = useMemo(
@@ -123,7 +132,12 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
 
   const handleSave = () => {
     if (!canSave) {
-      toast.error('Faltan datos', 'Nombre, apellido paterno, sucursal y horario son obligatorios.')
+      toast.error(
+        'Faltan datos',
+        noBranch || noSchedule
+          ? `Primero crea ${[noBranch ? 'una sucursal' : '', noSchedule ? 'un horario' : ''].filter(Boolean).join(' y ')}.`
+          : 'Nombre, apellido paterno, sucursal y horario son obligatorios.',
+      )
       return
     }
     if (methods.pin && !/^\d{4}$/.test(form.pin.trim())) {
@@ -214,6 +228,25 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
         </DialogHeader>
 
         <div className="space-y-4">
+          {noBranch || noSchedule ? (
+            <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
+              <p className="text-sm font-semibold text-destructive">Antes de registrar empleados te falta:</p>
+              <div className="flex flex-wrap gap-2">
+                {noBranch ? (
+                  <Button size="sm" variant="destructive" onClick={() => goCreate('/sucursales?nuevo=1')}>
+                    Crear sucursal
+                  </Button>
+                ) : null}
+                {noSchedule ? (
+                  <Button size="sm" variant="destructive" onClick={() => goCreate('/horarios?nuevo=1')}>
+                    Crear horario
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">Toma un minuto. Luego vuelve a «Nuevo empleado».</p>
+            </div>
+          ) : null}
+
           {/* Información personal */}
           <div className={SECTION}>
             <p className={SECTION_TITLE}>Información personal</p>
@@ -287,8 +320,9 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
                   placeholder="Escribe el departamento"
                 />
               </Field>
-              <Field label="Sucursal" required>
+              <Field label="Sucursal" required missing={noBranch ? 'Aún no tienes sucursales.' : undefined}>
                 <Select
+                  className={noBranch ? 'border-destructive' : undefined}
                   value={form.branchId}
                   onValueChange={(v) => set({ branchId: v })}
                   options={allBranches.map((b) => ({ value: b.id, label: b.name }))}
@@ -317,8 +351,9 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
           {/* Horario */}
           <div className={SECTION}>
             <p className={SECTION_TITLE}>Horario</p>
-            <Field label="Asignar horario" required>
+            <Field label="Asignar horario" required missing={noSchedule ? 'Aún no tienes horarios.' : undefined}>
               <Select
+                className={noSchedule ? 'border-destructive' : undefined}
                 value={form.scheduleId}
                 onValueChange={(v) => set({ scheduleId: v })}
                 options={schedules.map((s) => ({
@@ -454,10 +489,13 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
 function Field({
   label,
   required,
+  missing,
   children,
 }: {
   label: string
   required?: boolean
+  /** Why it cannot be filled yet, shown in red under the field. */
+  missing?: string
   children: React.ReactNode
 }) {
   return (
@@ -467,6 +505,7 @@ function Field({
         {required ? <span className="text-destructive"> *</span> : null}
       </Label>
       {children}
+      {missing ? <p className="text-xs font-medium text-destructive">{missing}</p> : null}
     </div>
   )
 }
