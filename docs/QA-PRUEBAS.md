@@ -101,7 +101,12 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] En el reloj, salir al panel solo pide el código de salida (PIN) del reloj.
 - [ ] Con una cuenta de empresa (no la del reloj) en una computadora normal: abrir el reloj checador o el portal del empleado y pulsar «Salir» pide el código de salida. Sin código no se llega al panel, ni por «Ir al panel de administración», ni escribiendo la dirección, ni en una pestaña nueva.
 - [ ] Con el código correcto el panel abre y no vuelve a pedirlo hasta que se vuelva a entrar al reloj o al portal. Iniciar sesión otra vez con la contraseña también lo quita.
-- [ ] Dejar el panel sin tocar 19 minutos: aparece «¿Sigues ahí?»; «Seguir trabajando» lo quita. Sin responder, a los 20 minutos cierra la sesión y manda a Iniciar sesión.
+- [ ] Dejar el panel sin tocar 8 horas (o adelantar el reloj del equipo): pide iniciar sesión otra vez; antes avisa «¿Sigues ahí?». Usándolo, no se cierra.
+- [ ] «Copiar link para empleado» (en el perfil o en el menú ⋯ de Empleados): al abrirlo en un celular, el RFC y el número ya vienen puestos; ofrece poner el ícono «Mi asistencia».
+- [ ] El empleado con «Mantener mi sesión» cierra el navegador y vuelve a abrir: entra sin PIN. En la tablet del reloj o en una computadora con el panel abierto, la casilla no aparece.
+- [ ] Si el administrador cambia el PIN de alguien, su celular vuelve a pedirlo.
+- [ ] En el perfil del empleado, «PIN (clave) → Ver» lo muestra a propietario, administrador y RH.
+- [ ] Asistencia: «Resumen diario» no tiene botón de editar ni «Capturar día»; «Reporte de asistencia» sí, y «Descargar Excel» baja el reporte del periodo.
 - [ ] La tablet marcada como reloj nunca cierra sesión por inactividad.
 
 ### 3.11 PIN propio del empleado

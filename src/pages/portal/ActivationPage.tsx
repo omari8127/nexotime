@@ -1,16 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, KeyRound, Loader2, MonitorSmartphone, Smartphone } from 'lucide-react'
 import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
-import { enterSharedMode, setDeviceUse } from '@/lib/deviceUse'
+import { enterSharedMode, getDeviceUse, isSharedMode, setDeviceUse } from '@/lib/deviceUse'
+import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
 import { isStaffRole } from '@/data/roles'
 import { useDataStore } from '@/store/dataStore'
 import { demoPortalAccess, portalApi } from '@/services/portal/portalApi'
-import { readRememberedAccess, rememberAccess, savePortalToken } from '@/services/portal/portalSession'
+import { readPortalToken, readRememberedAccess, rememberAccess, savePortalToken } from '@/services/portal/portalSession'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -51,24 +52,42 @@ export function ActivationPage() {
 
   const [mode, setMode] = useState<Mode>(params.get('modo') === 'reloj' ? 'kiosk' : 'employee')
   const [code, setCode] = useState((params.get('empresa') ?? remembered.code ?? '').toUpperCase())
-  const [number, setNumber] = useState(remembered.number)
+  // A personal link brings the number too, so only the PIN is left to type.
+  const [number, setNumber] = useState(params.get('numero') ?? remembered.number)
   const [pin, setPin] = useState('')
+  // Only on the employee's own phone: never on the reloj or a computer of the company.
+  const personalDevice = !(signedIn && liveStaff) && getDeviceUse() !== 'kiosk' && !isSharedMode()
+  const [keep, setKeep] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Already signed in on this phone (and the address is not someone else's): straight to their screen.
+  const [alreadyIn] = useState(() => {
+    const askedNumber = params.get('numero')
+    const askedCompany = params.get('empresa')?.toUpperCase()
+    return (
+      params.get('modo') !== 'reloj' &&
+      !!readPortalToken() &&
+      (!askedNumber || askedNumber === remembered.number) &&
+      (!askedCompany || askedCompany === remembered.code)
+    )
+  })
+  if (alreadyIn) return <Navigate to="/empleado" replace />
 
   const enter = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     if (!code.trim() || !number.trim() || !pin) {
-      setError('Escribe el código de tu empresa, tu número de empleado y tu PIN.')
+      setError('Escribe el RFC de tu empresa, tu número de empleado y tu PIN.')
       return
     }
     setBusy(true)
     try {
       const token = await portalApi.login(code, number, pin)
-      savePortalToken(token)
+      savePortalToken(token, personalDevice && keep)
       rememberAccess({ code: code.trim().toUpperCase(), number: number.trim() })
-      navigate('/empleado', { replace: true })
+      // The address keeps company and number: an iPhone icon added from here opens with them filled in.
+      const query = new URLSearchParams({ empresa: code.trim().toUpperCase(), numero: number.trim() })
+      navigate(`/empleado?${query}`, { replace: true })
     } catch (err) {
       setPin('')
       setError(err instanceof Error ? err.message : 'No se pudo entrar.')
@@ -90,6 +109,7 @@ export function ActivationPage() {
         </>
       }
     >
+      {mode === 'employee' && personalDevice ? <InstallAppBanner audience="employee" floating /> : null}
       <div role="radiogroup" aria-label="Modo de operación" className="grid gap-2.5 sm:grid-cols-2">
         {MODES.map((m) => {
           const active = mode === m.value
@@ -145,15 +165,15 @@ export function ActivationPage() {
             className="mt-5 space-y-4"
           >
             <div className="space-y-1.5">
-              <Label>Código de la empresa</Label>
+              <Label>RFC de la empresa</Label>
               <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 autoCapitalize="characters"
-                autoComplete="off"
+                autoComplete="organization"
                 spellCheck={false}
-                maxLength={12}
-                placeholder="Te lo da tu empresa"
+                maxLength={16}
+                placeholder="Ej. ABC010203XY9"
                 className="font-mono tracking-widest"
               />
             </div>
@@ -172,7 +192,7 @@ export function ActivationPage() {
                 <Input
                   type="password"
                   inputMode="numeric"
-                  autoComplete="off"
+                  autoComplete="current-password"
                   maxLength={8}
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
@@ -181,6 +201,16 @@ export function ActivationPage() {
                 />
               </div>
             </div>
+
+            {personalDevice ? (
+              <label className="flex items-start gap-2 text-sm text-slate-700">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-slate-900" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+                <span>
+                  Mantener mi sesión en este celular
+                  <span className="block text-xs text-slate-500">No te volverá a pedir el PIN en 30 días. Quítalo si el celular no es tuyo.</span>
+                </span>
+              </label>
+            ) : null}
 
             <AnimatePresence>
               {error ? (

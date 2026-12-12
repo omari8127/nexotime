@@ -1,7 +1,8 @@
 /**
  * What the employee portal keeps on the phone:
- *  - the session key, only for this browser tab (closing it means entering number + PIN again);
- *  - the company code and the employee number, so only the PIN has to be typed next time.
+ *  - the session key: on the employee's own phone it is kept for 30 days; on a company device (the reloj, a
+ *    computer where the panel is signed in) only for this browser tab, so the next person starts from zero;
+ *  - the company's RFC and the employee number, so only the PIN has to be typed next time.
  * The PIN is never stored.
  */
 const TOKEN_KEY = 'nexotime.portal.session'
@@ -14,16 +15,18 @@ export interface RememberedAccess {
 
 export function readPortalToken(): string | null {
   try {
-    return sessionStorage.getItem(TOKEN_KEY)
+    return sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY)
   } catch {
     return null
   }
 }
 
-export function savePortalToken(token: string | null) {
+/** `remember`: keep it after the browser closes. `null` removes it from both places. */
+export function savePortalToken(token: string | null, remember = false) {
   try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token)
-    else sessionStorage.removeItem(TOKEN_KEY)
+    sessionStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(TOKEN_KEY)
+    if (token) (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token)
   } catch {
     /* private mode: the session simply lasts until the page is closed */
   }

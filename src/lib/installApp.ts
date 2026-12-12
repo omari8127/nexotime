@@ -36,7 +36,7 @@ export interface InstallSteps {
   note?: string
 }
 
-export function installSteps(platform: InstallPlatform): InstallSteps {
+export function installSteps(platform: InstallPlatform, audience: 'staff' | 'employee' = 'staff'): InstallSteps {
   if (platform === 'ios') {
     return {
       title: 'Instalar en iPhone o iPad',
@@ -45,7 +45,10 @@ export function installSteps(platform: InstallPlatform): InstallSteps {
         'Baja y elige «Agregar a pantalla de inicio».',
         'Toca «Agregar». Abre NEXOTIME desde su nuevo ícono: se ve en pantalla completa, sin la barra del navegador.',
       ],
-      note: 'La app del ícono guarda su propia sesión. En un iPad que será el reloj checador, ábrela desde el ícono e inicia sesión con la cuenta del reloj.',
+      note:
+        audience === 'employee'
+          ? 'Abre tu ícono y escribe tu PIN una vez: después entras directo.'
+          : 'La app del ícono guarda su propia sesión. En un iPad que será el reloj checador, ábrela desde el ícono e inicia sesión con la cuenta del reloj.',
     }
   }
   if (platform === 'android') {

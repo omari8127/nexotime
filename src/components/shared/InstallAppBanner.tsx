@@ -13,10 +13,11 @@ import { useDataStore } from '@/store/dataStore'
  * Only for an account that is signed in, only while it is still a tab (once opened from the icon it is gone),
  * and "Ahora no" silences it for two weeks.
  */
-export function InstallAppBanner({ floating = false }: { floating?: boolean }) {
+export function InstallAppBanner({ floating = false, audience = 'staff' }: { floating?: boolean; audience?: 'staff' | 'employee' }) {
   const authenticated = useAuthStore((s) => s.status === 'authenticated')
   const live = useDataStore((s) => s.mode === 'live')
-  const signedIn = authenticated && live
+  // The employee's screen has its own sign-in (number + PIN), not a company session.
+  const signedIn = audience === 'employee' || (authenticated && live)
   const { platform, nativePrompt, standalone, inAppBrowser, install } = useInstallApp()
   const [dismissed, setDismissed] = useState(() => {
     try {
@@ -28,7 +29,7 @@ export function InstallAppBanner({ floating = false }: { floating?: boolean }) {
   const [help, setHelp] = useState(false)
 
   const offer = shouldOfferInstall({ signedIn, standalone, dismissed, platform, nativePrompt, inAppBrowser })
-  const how = installSteps(platform)
+  const how = installSteps(platform, audience)
 
   const hide = () => {
     try {
@@ -57,7 +58,7 @@ export function InstallAppBanner({ floating = false }: { floating?: boolean }) {
         >
           <span className="shrink-0 rounded bg-sky-500 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Nuevo</span>
           <p className="min-w-0 flex-1 leading-snug">
-            <span className="font-semibold">Instala NEXOTIME como app.</span>{' '}
+            <span className="font-semibold">{audience === 'employee' ? 'Pon el ícono en tu celular.' : 'Instala NEXOTIME como app.'}</span>{' '}
             <span className="hidden text-slate-300 sm:inline">Se abre en pantalla completa, con su propio ícono y sin la barra del navegador.</span>
           </p>
           <Button size="sm" className="shrink-0 bg-white text-slate-900 shadow-none hover:bg-slate-100" onClick={() => void start()}>

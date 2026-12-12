@@ -1,5 +1,6 @@
-/** Minutes without touching the panel before the session is closed (the usual range in time-clock software is 5–30). */
-export const IDLE_LIMIT_MS = 20 * 60_000
+/** Time without touching the panel before the session is closed. A whole working day, so nobody signs in again
+ *  and again while working; it still closes a computer left open overnight. */
+export const IDLE_LIMIT_MS = 8 * 3_600_000
 /** The person is asked "¿Sigues ahí?" this long before the session closes. */
 export const IDLE_WARNING_MS = 60_000
 

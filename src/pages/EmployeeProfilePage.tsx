@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CalendarPlus, PencilLine, QrCode, ScanFace, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Eye, EyeOff, Link2, PencilLine, QrCode, ScanFace, ShieldCheck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Avatar, Progress } from '@/components/ui/misc'
@@ -30,6 +30,7 @@ import { IncidenciaFormDialog } from '@/components/attendance/IncidenciaFormDial
 import { PageHeader } from '@/components/shared/PageHeader'
 import { usePermissions, useScopedData } from '@/hooks/useScopedData'
 import { useDataStore } from '@/store/dataStore'
+import { copyEmployeeLink } from '@/components/employees/copyEmployeeLink'
 import { WEEKDAY_LABEL, calculateWeeklyHours } from '@/lib/attendance'
 import { weekDates } from '@/lib/week'
 import { formatDuration, formatShortDate, formatTime12 } from '@/lib/utils'
@@ -126,6 +127,12 @@ export function EmployeeProfilePage() {
               <Button variant="secondary" onClick={() => setFaceOpen(true)}>
                 <ScanFace className="h-4 w-4" />
                 Rostro
+              </Button>
+            ) : null}
+            {can('employees.edit') && employee.status === 'active' ? (
+              <Button variant="secondary" onClick={() => void copyEmployeeLink(company, employee)}>
+                <Link2 className="h-4 w-4" />
+                Copiar link para empleado {employee.firstName}
               </Button>
             ) : null}
             <Button variant="secondary" onClick={() => setQrOpen(true)}>
@@ -440,7 +447,7 @@ export function EmployeeProfilePage() {
                     : 'No registrado'
                 }
               />
-              <Info label="PIN" value={employee.pin ? '••••' : 'No configurado'} />
+              <PinInfo key={employee.id} pin={employee.pin} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -494,6 +501,31 @@ export function EmployeeProfilePage() {
         onOpenChange={setIncidenciaOpen}
         employeeId={employee.id}
       />
+    </div>
+  )
+}
+
+/** The employee's key, hidden until asked for: the administration can tell it to someone who forgot it. */
+function PinInfo({ pin }: { pin?: string }) {
+  const role = useDataStore((s) => s.currentUser.role)
+  const [shown, setShown] = useState(false)
+  // The database only hands the PIN to these roles (migration 021).
+  if (!['owner', 'admin', 'hr'].includes(role)) return <Info label="PIN (clave)" value="Solo administración" />
+  if (!pin) return <Info label="PIN (clave)" value="No configurado" />
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">PIN (clave)</p>
+      <div className="mt-0.5 flex items-center gap-2">
+        <p className="text-sm font-medium tabular-nums tracking-widest">{shown ? pin : '••••'}</p>
+        <button
+          type="button"
+          onClick={() => setShown((v) => !v)}
+          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/10"
+        >
+          {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {shown ? 'Ocultar' : 'Ver'}
+        </button>
+      </div>
     </div>
   )
 }

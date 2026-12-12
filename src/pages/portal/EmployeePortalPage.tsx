@@ -167,7 +167,8 @@ export function EmployeePortalPage() {
     [state?.company.timezone],
   )
 
-  if (!token) return <Navigate to="/activar?modo=empleado" replace />
+  // Company and number in the address (from the personal link) travel to the sign-in.
+  if (!token) return <Navigate to={`/activar?modo=empleado${window.location.search.replace(/^\?/, '&')}`} replace />
   if (!state) {
     return failure ? (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">

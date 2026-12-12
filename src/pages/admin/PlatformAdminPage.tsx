@@ -28,6 +28,7 @@ import {
 } from '@/lib/platformAdmin'
 import type { SupportThread } from '@/lib/support'
 import { currency } from '@/lib/utils'
+import { normalizeRfc, rfcProblem } from '@/lib/companyAccess'
 import {
   adminSession,
   adminSignIn,
@@ -542,6 +543,7 @@ function Submit({ busy, error, children }: { busy: boolean; error: string; child
 
 function NewCompanyForm({ onClose }: { onClose: () => void }) {
   const [companyName, setCompanyName] = useState('')
+  const [rfc, setRfc] = useState('')
   const [ownerName, setOwnerName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState(() => temporaryPassword())
@@ -553,7 +555,10 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
   const { busy, error, run } = useAction()
 
   const submit = run(async () => {
+    const problem = rfcProblem(rfc)
+    if (problem) throw new Error(problem)
     const result = await createCompany({
+      rfc: normalizeRfc(rfc),
       companyName,
       ownerName,
       email,
@@ -563,6 +568,9 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
       until: endOfDayIso(until),
       timezone,
     })
+    if (!result.rfcSaved) {
+      toast.error('El RFC no se guardó', 'Ejecute en Supabase la migración 024; la empresa puede capturarlo en Configuración.')
+    }
     setCreated(welcomeMessage(window.location.origin, email.trim().toLowerCase(), result.password))
   })
 
@@ -600,6 +608,9 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
       </DialogHeader>
       <Field label="Nombre de la empresa">
         <Input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+      </Field>
+      <Field label="RFC de la empresa" hint="Con él entran sus empleados.">
+        <Input required maxLength={16} value={rfc} onChange={(e) => setRfc(e.target.value.toUpperCase())} />
       </Field>
       <Field label="Nombre del responsable">
         <Input required value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />

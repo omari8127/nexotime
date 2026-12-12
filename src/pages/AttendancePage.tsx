@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Clock3,
   Download,
+  FileSpreadsheet,
   LayoutList,
   ListChecks,
   LogIn,
@@ -48,8 +49,8 @@ import { PunchPill } from '@/components/attendance/PunchPill'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { useScopedData, usePermissions } from '@/hooks/useScopedData'
 import { useDataStore } from '@/store/dataStore'
-import { buildWorkbookPayload, downloadCSV } from '@/services/exportService'
-import { buildReport } from '@/services/reportService'
+import { buildWorkbookPayload, downloadCSV, downloadWorkbook } from '@/services/exportService'
+import { buildFullAttendanceReport, buildReport } from '@/services/reportService'
 import { toast } from '@/components/ui/toast'
 import { INCIDENCIA_META, INCIDENCIA_TYPES } from '@/data/incidencias'
 import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, lunchMinutes, weekdayFromISO } from '@/lib/attendance'
@@ -71,7 +72,8 @@ const STATUS_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'overtime', label: 'Hora extra' },
 ]
 
-type View = 'resumen' | 'checadas'
+/** 'resumen' and 'checadas' are for looking; 'reporte' is where a day can be captured or corrected, and the Excel. */
+type View = 'resumen' | 'checadas' | 'reporte'
 const PAGE = 150
 
 /** Each kind of movement keeps its colour everywhere: green in, red out, orange lunch. */
@@ -102,12 +104,16 @@ export function AttendancePage() {
   const { employees, attendance, allBranches, schedules, incidencias } = useScopedData()
   const cancelIncidencia = useDataStore((s) => s.cancelIncidencia)
   const currentUser = useDataStore((s) => s.currentUser)
+  const company = useDataStore((s) => s.company)
   const mode = useDataStore((s) => s.mode)
   const hydrateLive = useDataStore((s) => s.hydrateLive)
   const { can } = usePermissions()
   const canEdit = can('attendance.edit')
   const [params, setParams] = useSearchParams()
-  const view: View = params.get('vista') === 'checadas' ? 'checadas' : 'resumen'
+  const asked = params.get('vista')
+  const view: View = asked === 'checadas' || asked === 'reporte' ? asked : 'resumen'
+  // Editing is kept out of the everyday views on purpose.
+  const editable = canEdit && view === 'reporte'
 
   const today = useToday()
   const [from, setFrom] = useState(today)
@@ -292,19 +298,53 @@ export function AttendancePage() {
     toast.success('Exportación lista', `${rows.length} registros · ${periodLabel}`)
   }
 
+  /** The full attendance report of the period, for the people the search, branch and department leave in. */
+  const downloadReport = () => {
+    const people = employees.filter(
+      (e) =>
+        matchesEmployee(e, query) &&
+        (department === 'all' || e.department === department) &&
+        (branchId === 'all' || e.branchId === branchId),
+    )
+    const sheets = buildFullAttendanceReport({
+      records: attendance,
+      employees: people,
+      schedules,
+      branches: allBranches,
+      from: start,
+      to: end,
+      settings: company.attendanceSettings,
+      incidencias,
+      todayISO: today,
+      companyName: company.name,
+      generatedBy: currentUser.name,
+    })
+    downloadWorkbook(
+      sheets.map((s) => buildWorkbookPayload(s.title, s.columns, s.rows, { periodo: `${start} a ${end}` })),
+      `nexotime-reporte-de-asistencia-${fileSuffix}`,
+    )
+    toast.success('Reporte de asistencia listo', `${people.length} empleados · ${periodLabel}`)
+  }
+
   const time = (r: AttendanceRecord, type: PunchType) => r.punches.find((p) => p.type === type)
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Asistencia"
-        description="Consulta y administra los registros de todos los empleados."
+        description="Consulta los registros de todos los empleados."
         actions={
           <>
-            {canEdit ? (
+            {editable ? (
               <Button onClick={() => setAddOpen(true)}>
                 <SquarePen className="h-4 w-4" />
                 Capturar día
+              </Button>
+            ) : null}
+            {view === 'reporte' ? (
+              <Button variant="secondary" onClick={downloadReport} title="Excel del periodo, con la búsqueda, sucursal y departamento elegidos">
+                <Download className="h-4 w-4" />
+                Descargar Excel
               </Button>
             ) : null}
             <Button variant="secondary" onClick={handleExport}>
@@ -318,7 +358,7 @@ export function AttendancePage() {
       <Tabs
         value={view}
         onValueChange={(v) => {
-          setParams(v === 'checadas' ? { vista: 'checadas' } : {}, { replace: true })
+          setParams(v === 'resumen' ? {} : { vista: v }, { replace: true })
           setLimit(PAGE)
         }}
       >
@@ -330,6 +370,10 @@ export function AttendancePage() {
           <TabsTrigger value="checadas" className="gap-1.5">
             <ListChecks className="h-4 w-4" />
             Registro de checadas
+          </TabsTrigger>
+          <TabsTrigger value="reporte" className="gap-1.5">
+            <FileSpreadsheet className="h-4 w-4" />
+            Reporte de asistencia
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -390,7 +434,7 @@ export function AttendancePage() {
           })}
         </div>
 
-        {view === 'resumen' ? (
+        {view !== 'checadas' ? (
           <>
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
               <Select
@@ -476,6 +520,7 @@ export function AttendancePage() {
             )
           ) : (
             <>
+              {view === 'resumen' ? (
               <Card>
                 <CardHeader className="flex-row items-center justify-between space-y-0">
                   <div>
@@ -519,6 +564,7 @@ export function AttendancePage() {
                   </CardContent>
                 ) : null}
               </Card>
+              ) : null}
 
               {rows.length === 0 ? (
                 <EmptyState
@@ -526,7 +572,7 @@ export function AttendancePage() {
                   title="Sin registros"
                   description="No hay asistencia que coincida con los filtros seleccionados."
                   action={
-                    canEdit ? (
+                    editable ? (
                       <Button variant="secondary" onClick={() => setAddOpen(true)}>
                         <SquarePen className="h-4 w-4" />
                         Capturar un día a mano
@@ -548,7 +594,7 @@ export function AttendancePage() {
                         <TableHead className="text-center"><HeadLabel icon={Clock3} tone="text-blue-600 dark:text-blue-400">Horas</HeadLabel></TableHead>
                         <TableHead className="hidden text-center 2xl:table-cell">Comida</TableHead>
                         <TableHead><HeadLabel icon={Activity}>Estado</HeadLabel></TableHead>
-                        {canEdit ? <TableHead className="sticky right-0 bg-card text-right">Acciones</TableHead> : null}
+                        {editable ? <TableHead className="sticky right-0 bg-card text-right">Acciones</TableHead> : null}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -615,7 +661,7 @@ export function AttendancePage() {
                             <TableCell className="whitespace-nowrap">
                               <AttendanceStatusBadge status={r.status} />
                             </TableCell>
-                            {canEdit ? (
+                            {editable ? (
                               <TableCell className="sticky right-0 bg-card text-right shadow-[-10px_0_10px_-10px_rgb(16_24_40/0.18)]" onClick={(e) => e.stopPropagation()}>
                                 <Button
                                   variant="secondary"

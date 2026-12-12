@@ -25,6 +25,7 @@ import { useFeature } from '@/lib/license/features'
 import { cn } from '@/lib/utils'
 import { useScopedData, usePermissions } from '@/hooks/useScopedData'
 import { useDataStore } from '@/store/dataStore'
+import { copyEmployeeLink } from '@/components/employees/copyEmployeeLink'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { ImportEmployeesDialog } from '@/components/employees/ImportEmployeesDialog'
 import { toast } from '@/components/ui/toast'
@@ -372,6 +373,9 @@ export function EmployeesPage() {
                         </DropdownItem>
                         {can('employees.edit') ? (
                           <DropdownItem onSelect={() => setEditing(e)}>Editar</DropdownItem>
+                        ) : null}
+                        {can('employees.edit') && e.status === 'active' ? (
+                          <DropdownItem onSelect={() => void copyEmployeeLink(company, e)}>Copiar link para empleado {e.firstName}</DropdownItem>
                         ) : null}
                         <DropdownItem
                           onSelect={() => navigate(`/empleados/${e.id}?tab=asistencia`)}

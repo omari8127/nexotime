@@ -135,6 +135,7 @@ export const listCompanies = () => call<PlatformCompany[]>('platform_list_compan
 
 export interface NewCompany {
   companyName: string
+  rfc: string
   ownerName: string
   email: string
   password: string
@@ -148,8 +149,8 @@ export interface NewCompany {
  *  Supabase for the same email again (which it would refuse). */
 const pending = new Map<string, { userId: string; password: string }>()
 
-/** Returns the password that actually works for the new access. */
-export async function createCompany(input: NewCompany): Promise<{ password: string }> {
+/** Returns the password that actually works for the new access, and whether the RFC could be saved. */
+export async function createCompany(input: NewCompany): Promise<{ password: string; rfcSaved: boolean }> {
   const email = input.email.trim().toLowerCase()
   let access = pending.get(email)
   if (!access) {
@@ -164,7 +165,7 @@ export async function createCompany(input: NewCompany): Promise<{ password: stri
     access = { userId: data.user.id, password: input.password }
     pending.set(email, access)
   }
-  await call('platform_create_company', {
+  const companyId = await call<string>('platform_create_company', {
     p_user_id: access.userId,
     p_company_name: input.companyName,
     p_owner_name: input.ownerName,
@@ -175,7 +176,14 @@ export async function createCompany(input: NewCompany): Promise<{ password: stri
     p_timezone: input.timezone,
   })
   pending.delete(email)
-  return { password: access.password }
+  // Separate step so that creating companies keeps working on a database without migration 024.
+  let rfcSaved = true
+  try {
+    await call('platform_set_rfc', { p_company_id: companyId, p_rfc: input.rfc })
+  } catch {
+    rfcSaved = false
+  }
+  return { password: access.password, rfcSaved }
 }
 
 export const registerPayment = (input: {

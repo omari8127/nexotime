@@ -23,6 +23,7 @@ Ejecuta en el **SQL Editor** de tu proyecto de Supabase, en este orden y una sol
 20. `migrations/020_eliminar_empresas.sql` — **eliminar empresas desde el panel del administrador** (`platform_delete_company`): borra la empresa con todos sus datos y los accesos de sus usuarios. Pide el nombre exacto, no borra una empresa con pagos registrados sin confirmación aparte y nunca toca a un administrador de la plataforma. Es irreversible: respalda antes de borrar empresas reales. (Las migraciones 017 a 019 las agregó el panel del administrador; ver sus encabezados.)
 
 23. `migrations/023_permiso_checar_celular.sql` — **quién puede checar desde el celular**: cada empleado tiene el permiso `portal_punch`. Los que ya existían lo conservan; los nuevos empiezan sin él y checan solo en el reloj. Sin permiso la base de datos rechaza la checada del portal, aunque alguien manipule la página.
+24. `migrations/024_portal_rfc_y_sesion.sql` — el empleado entra con el **RFC de la empresa** (el código anterior sigue sirviendo), su sesión dura 30 días y se cierra si un administrador le cambia el PIN; dos empresas no pueden compartir RFC; `platform_set_rfc` para capturarlo al dar de alta.
 
 Las migraciones se pueden volver a correr sin dañar nada.
 
@@ -38,7 +39,7 @@ Después de correrlas:
 
 El empleado no tiene cuenta de Supabase. Todo pasa por las funciones `employee_portal_*` de la migración 008, que el navegador llama sin sesión:
 
-- `employee_portal_login` comprueba código de empresa, número y PIN, y entrega una llave de sesión de 12 horas (en la base solo se guarda su huella). Cinco intentos fallidos bloquean a ese empleado 15 minutos.
+- `employee_portal_login` comprueba código de empresa, número y PIN, y entrega una llave de sesión de 30 días (migración 024) (en la base solo se guarda su huella). Cinco intentos fallidos bloquean a ese empleado 15 minutos.
 - Con esa llave, las demás funciones solo leen y escriben lo de **ese** empleado: su día de hoy, sus registros recientes y sus solicitudes de vacaciones.
 - Cada movimiento exige una foto tomada en ese momento y se compara con la hora del servidor (±5 minutos): cambiar el reloj del teléfono no sirve para checar a otra hora.
 - Desde la migración 013, cada movimiento exige la ubicación del GPS del teléfono y se mide contra el punto de su sucursal: fuera de la zona no se registra (o se marca «Fuera de zona», según la empresa).

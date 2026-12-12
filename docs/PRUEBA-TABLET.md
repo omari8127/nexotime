@@ -115,7 +115,7 @@ Haz estas pruebas con la tablet ya colocada en su lugar.
 
 | ☐ | Prueba | Pasa si | Resultado / notas |
 |---|---|---|---|
-| ☐ | **8.1** En un celular abre nexotime.net/empleado e inicia con código de empresa + número + PIN. | Pide permiso de cámara y de ubicación y entra. | |
+| ☐ | **8.1** En el panel, copia el link del empleado (Empleados → menú ⋯ → «Copiar link para empleado») y ábrelo en su celular; escribe su PIN. | Pide permiso de cámara y de ubicación y entra. | |
 | ☐ | **8.2** Checa estando en la sucursal. | Funciona con foto y ubicación. | |
 | ☐ | **8.3** Checa estando lejos (más de 150 m de la sucursal). | Lo rechaza (o lo marca, según la configuración). | |
 | ☐ | **8.4** Un empleado sin rostro registrado lo registra desde su celular. | Se guarda y después lo reconoce el reloj. | |

@@ -20,6 +20,7 @@ import { GoogleDriveIntegrationPanel } from '@/components/settings/GoogleDriveIn
 import { useDataStore } from '@/store/dataStore'
 import { usePermissions } from '@/hooks/useScopedData'
 import { useUIStore } from '@/store/uiStore'
+import { normalizeRfc, rfcProblem } from '@/lib/companyAccess'
 
 export function SettingsPage() {
   const mode = useDataStore((s) => s.mode)
@@ -47,7 +48,12 @@ export function SettingsPage() {
   const canManage = can('settings.manage')
 
   const saveCompany = () => {
-    updateCompany({ name, rfc, weeklyTargetHours: weekly, timezone }, currentUser)
+    const problem = rfcProblem(rfc)
+    if (problem) {
+      toast.error('Revisa el RFC', problem)
+      return
+    }
+    updateCompany({ name, rfc: normalizeRfc(rfc), weeklyTargetHours: weekly, timezone }, currentUser)
     toast.success('Datos de empresa guardados')
   }
 
@@ -117,7 +123,8 @@ export function SettingsPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>RFC</Label>
-                  <Input value={rfc} onChange={(e) => setRfc(e.target.value.toUpperCase())} disabled={!canManage} />
+                  <Input value={rfc} onChange={(e) => setRfc(e.target.value.toUpperCase())} disabled={!canManage} maxLength={16} />
+                  <p className="text-xs text-muted-foreground">Tus empleados entran al portal con este RFC.</p>
                 </div>
                 <div className="space-y-1.5">
                   <Label>Razón social</Label>
