@@ -8,6 +8,7 @@ import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { clearSnapshot, saveSnapshot } from '@/services/live/snapshot'
+import type { CompanyVersion } from '@/lib/clockRefresh'
 import type {
   AttendanceRecord,
   AuditLog,
@@ -249,6 +250,61 @@ async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
     payrollPeriods: (payrollRes.data ?? []).map(payrollPeriodFromRow),
     currentUser,
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * The reloj checador's light refresh (see lib/clockRefresh). Unlike the full load, any error here throws:
+ * a partial answer must never replace what is on screen with an empty list.
+ * ------------------------------------------------------------------------- */
+
+/** Two short fingerprints of the company's data (migration 025); null when they cannot be had. */
+export async function companyDataVersion(since: string): Promise<CompanyVersion | null> {
+  const { data, error } = await client().rpc('company_data_version', { p_since: since })
+  if (error || !data) return null
+  return data as CompanyVersion
+}
+
+export type ClockPeople = Pick<
+  LiveBundle,
+  'company' | 'branches' | 'schedules' | 'users' | 'employees' | 'devices' | 'incidencias' | 'currentUser'
+>
+
+export async function fetchClockPeople(companyId: string): Promise<ClockPeople> {
+  const db = client()
+  const { data: authData } = await db.auth.getSession()
+  const [company, branches, schedules, profiles, employees, devices, incidencias] = await Promise.all([
+    db.from('companies').select('*').eq('id', companyId).single(),
+    db.from('branches').select('*').eq('company_id', companyId).order('name'),
+    db.from('schedules').select('*').eq('company_id', companyId).order('name'),
+    db.from('profiles').select('*').eq('company_id', companyId),
+    employeeRows(db, companyId),
+    db.from('devices').select('*').eq('company_id', companyId),
+    db.from('incidencias').select('*').eq('company_id', companyId).order('from_date', { ascending: false }),
+  ])
+  const users = (check(profiles) ?? []).map(profileFromRow)
+  const currentUser = users.find((u) => u.id === authData.session?.user.id)
+  if (!currentUser) throw new Error('No se encontró un perfil para este usuario.')
+  return {
+    company: companyFromRow(check(company)),
+    branches: (check(branches) ?? []).map(branchFromRow),
+    schedules: (check(schedules) ?? []).map(scheduleFromRow),
+    users,
+    employees: employees.map(employeeFromRow),
+    devices: (check(devices) ?? []).map(deviceFromRow),
+    incidencias: (check(incidencias) ?? []).map(incidenciaFromRow),
+    currentUser,
+  }
+}
+
+export async function fetchRecentAttendance(companyId: string, since: string): Promise<AttendanceRecord[]> {
+  const res = await client()
+    .from('attendance_records')
+    .select('*')
+    .eq('company_id', companyId)
+    .gte('date', since)
+    .order('date', { ascending: false })
+    .limit(5000)
+  return (check(res) ?? []).map(attendanceFromRow)
 }
 
 /* ---------------------------------------------------------------------------
