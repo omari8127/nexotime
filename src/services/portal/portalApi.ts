@@ -22,6 +22,7 @@ import {
 } from '@/services/live/mappers'
 import { useDataStore } from '@/store/dataStore'
 import { getToday, nowISO } from '@/lib/today'
+import { pinProblem } from '@/lib/pin'
 import { checkPortalZone, portalPunchLocation, portalZoneProblem, resolvePortalZone } from '@/lib/portalZone'
 import type { PhotoCapture } from '@/lib/photoEvidence'
 import type { AttendanceRecord, AttendanceSettings, Branch, Employee, Incidencia, Schedule } from '@/types'
@@ -55,6 +56,8 @@ export interface PortalApi {
   requestVacation(token: string, from: string, to: string, reason: string): Promise<Incidencia>
   cancelVacation(token: string, id: string): Promise<void>
   logout(token: string): Promise<void>
+  /** The employee chooses their own PIN (migration 022). Rejects with the reason in Spanish. */
+  changePin(token: string, oldPin: string, newPin: string): Promise<void>
   /** Registers the employee's own face, only when they have none yet (migration 014). */
   enrollFace(token: string, descriptors: number[][], consentAt?: string): Promise<void>
 }
@@ -155,6 +158,15 @@ const live: PortalApi = {
     await rpc('employee_portal_logout', { p_token: token }).catch(() => undefined)
   },
 
+  async changePin(token, oldPin, newPin) {
+    const result = await rpc<{ ok: boolean; error?: string }>('employee_portal_change_pin', {
+      p_token: token,
+      p_old_pin: oldPin,
+      p_new_pin: newPin,
+    })
+    if (!result?.ok) throw new Error(result?.error ?? 'No se pudo cambiar el PIN.')
+  },
+
   async enrollFace(token, descriptors, consentAt) {
     try {
       await rpc('employee_portal_enroll_face', { p_token: token, p_descriptors: descriptors, p_consent_at: consentAt ?? null })
@@ -213,7 +225,7 @@ const demo: PortalApi = {
       serverNow: nowISO(),
       today: getToday('demo'),
       company: { id: s.company.id, name: s.company.name, timezone: s.company.timezone, attendanceSettings: s.company.attendanceSettings },
-      employee,
+      employee: { ...employee, pinChangedAt: employee.pinChangedAt ?? null },
       branch: s.branches.find((b) => b.id === employee.branchId),
       schedule,
       attendance: s.attendance.filter((r) => r.employeeId === employee.id),
@@ -285,6 +297,16 @@ const demo: PortalApi = {
 
   async logout() {
     /* nothing to forget on a server */
+  },
+
+  async changePin(token, oldPin, newPin) {
+    const employee = demoEmployee(token)
+    if (!employee.pin || employee.pin !== oldPin) throw new Error('El PIN actual no es correcto.')
+    const problem = pinProblem(newPin, employee.employeeNumber, employee.pin)
+    if (problem) throw new Error(problem)
+    useDataStore.setState((s) => ({
+      employees: s.employees.map((e) => (e.id === employee.id ? { ...e, pin: newPin, pinChangedAt: nowISO() } : e)),
+    }))
   },
 
   async enrollFace(token, descriptors, consentAt) {

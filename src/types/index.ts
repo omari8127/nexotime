@@ -262,6 +262,8 @@ export interface Employee {
   scheduleId: ID
   identifications: EmployeeIdentification[]
   pin?: string // demo only, never store plaintext in production
+  /** When the employee chose their own PIN: null = never (the portal offers it), absent = the database has no such column yet. */
+  pinChangedAt?: ISODateTime | null
   /** Optional HR fields — deliberately not required. */
   rfc?: string // printed on the badge
   /** Can check in from the phone anywhere (home office, sales, drivers): the branch zone is not checked. */

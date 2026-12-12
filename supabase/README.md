@@ -126,3 +126,5 @@ La migración `019_soporte.sql` activa **Ayuda y soporte**: cada usuario escribe
 mensajes llegan a la pestaña "Mensajes" del panel.
 La migración `021_pin_y_rostros_protegidos.sql` hace que el PIN y las credenciales de los empleados solo las lean
 propietario, administrador, RH y la cuenta del reloj (los supervisores ya no).
+La migración `022_pin_propio_empleado.sql` deja que cada empleado elija su propio PIN desde el portal del celular
+(con reglas contra PIN fáciles de adivinar).

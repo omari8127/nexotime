@@ -103,6 +103,12 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Con el código correcto el panel abre y no vuelve a pedirlo hasta que se vuelva a entrar al reloj o al portal. Iniciar sesión otra vez con la contraseña también lo quita.
 - [ ] Dejar el panel sin tocar 19 minutos: aparece «¿Sigues ahí?»; «Seguir trabajando» lo quita. Sin responder, a los 20 minutos cierra la sesión y manda a Iniciar sesión.
 - [ ] La tablet marcada como reloj nunca cierra sesión por inactividad.
+
+### 3.11 PIN propio del empleado
+- [ ] Un empleado que entra al portal por primera vez ve «Elige tu propio PIN» (después del aviso del rostro, nunca los dos juntos). «Ahora no» lo deja para después; el botón «PIN» del encabezado siempre lo abre.
+- [ ] Rechaza 1234, 0000, 1111, 4321, 2580, su número de empleado, el PIN actual y dos PIN nuevos distintos. Con el PIN actual mal 5 veces, se bloquea.
+- [ ] Con el PIN nuevo entra al portal y checa en el reloj (el reloj lo recibe solo en unos 5 minutos, sin recargar).
+- [ ] Si un administrador cambia el PIN de ese empleado, el portal le vuelve a invitar a elegir el suyo.
 - [ ] Con un supervisor: Empleados se ve completo, pero no muestra PIN ni credenciales. Con administrador/RH sí (después de correr la migración 021).
 
 ## 4. Sin conexión

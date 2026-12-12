@@ -208,6 +208,7 @@ export function employeeFromRow(row: Record<string, unknown>): Employee {
     scheduleId: row.schedule_id as string,
     identifications: (row.identifications as EmployeeIdentification[]) ?? [],
     pin: row.pin as string | undefined,
+    pinChangedAt: row.pin_changed_at === undefined ? undefined : (row.pin_changed_at as string | null),
     rfc: (row.rfc as string | null) || undefined,
     remotePunch: row.remote_punch === true || undefined,
     curp: row.curp as string | undefined,

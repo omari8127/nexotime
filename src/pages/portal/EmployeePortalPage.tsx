@@ -6,6 +6,7 @@ import {
   Camera,
   Check,
   Clock3,
+  KeyRound,
   Loader2,
   LogOut,
   MapPin,
@@ -30,6 +31,7 @@ import { AnimatedCheck } from '@/components/shared/SuccessDialog'
 import { AttendanceStatusBadge, IncidenciaStatusBadge } from '@/components/shared/badges'
 import { PunchPill } from '@/components/attendance/PunchPill'
 import { FaceVerifyFlow } from '@/components/clock/FaceVerifyFlow'
+import { ChangePinDialog } from '@/components/portal/ChangePinDialog'
 import { FaceEnrollDialog } from '@/components/employees/FaceEnrollDialog'
 import { MiniMap } from '@/components/shared/MiniMap'
 import { ColorStrip, PUBLIC_VARS } from '@/components/shared/PublicChrome'
@@ -102,6 +104,9 @@ export function EmployeePortalPage() {
   /** The movement they were about to register when it was offered: it carries on right after. */
   const enrollThen = useRef<PunchType | null>(null)
   const offeredEnroll = useRef(false)
+  // Choosing their own PIN (migration 022): offered once as they come in, always available from the header.
+  const [pinOpen, setPinOpen] = useState(false)
+  const offeredPin = useRef(false)
   const canSelfEnroll =
     !!state && state.company.attendanceSettings.portalFaceEnroll !== false && faceCandidates([state.employee]).length === 0
   // Offered once as they come in; the card on the "Checar" tab keeps it at hand afterwards.
@@ -111,6 +116,17 @@ export function EmployeePortalPage() {
       setEnrollOpen(true)
     }
   }, [canSelfEnroll])
+
+  const pinAvailable = state?.employee.pinChangedAt !== undefined
+  const pinPending = state?.employee.pinChangedAt === null
+  useEffect(() => {
+    // After the face offer, never both at once; only for a database that already has migration 022 (the column
+    // arrives with the employee), and never again in the same visit once they said "ahora no".
+    if (pinPending && !enrollOpen && (!canSelfEnroll || enrollSkipped) && !offeredPin.current) {
+      offeredPin.current = true
+      setPinOpen(true)
+    }
+  }, [pinPending, enrollOpen, canSelfEnroll, enrollSkipped])
 
   const leave = useCallback(
     (message?: string) => {
@@ -239,6 +255,18 @@ export function EmployeePortalPage() {
               {employee.employeeNumber} · {company.name}
             </p>
           </div>
+          {pinAvailable ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+              onClick={() => setPinOpen(true)}
+              aria-label="Cambiar mi PIN"
+            >
+              <KeyRound className="h-4 w-4" />
+              PIN
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -326,6 +354,19 @@ export function EmployeePortalPage() {
           }}
         />
       ) : null}
+
+      <ChangePinDialog
+        open={pinOpen}
+        firstTime={pinPending}
+        employeeNumber={employee.employeeNumber}
+        onClose={() => setPinOpen(false)}
+        onSubmit={async (oldPin, newPin) => {
+          await portalApi.changePin(token, oldPin, newPin)
+          setPinOpen(false)
+          toast.success('Tu PIN ya cambió', 'Úsalo desde ahora aquí y en el reloj de tu empresa.')
+          await load()
+        }}
+      />
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
         <div className="mx-auto grid max-w-xl grid-cols-3">

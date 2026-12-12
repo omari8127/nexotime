@@ -34,7 +34,7 @@ import { LiveTime } from '@/components/clock/LiveTime'
 import { ExitCodeSetup } from '@/components/clock/ExitCodeSetup'
 import { useDeviceUse } from '@/hooks/useDeviceUse'
 import { enterSharedMode, lockPanel, unlockPanel } from '@/lib/deviceUse'
-import { signOutLive } from '@/services/live/liveApi'
+import { restoreSession, signOutLive } from '@/services/live/liveApi'
 import { can as roleCan, isStaffRole } from '@/data/roles'
 import { needsEntryPhoto, photoIsFresh, type PhotoCapture } from '@/lib/photoEvidence'
 import { NumberPinFlow } from '@/components/clock/NumberPinFlow'
@@ -210,6 +210,23 @@ export function ClockPage() {
     const id = window.setTimeout(() => window.location.reload(), 2500)
     return () => clearTimeout(id)
   }, [updateReady, phase])
+  // A clock left on for days must learn about new employees and changed PINs (an employee choosing their own
+  // PIN on their phone, for one) without anybody reloading it: every few minutes, while nobody is using it
+  // and nothing is waiting to be sent, it reads the company's data again.
+  const hydrateLive = useDataStore((s) => s.hydrateLive)
+  const pendingNow = useSyncStore((s) => s.pending)
+  useEffect(() => {
+    if (mode !== 'live' || phase !== 'idle' || pendingNow > 0) return
+    const id = window.setInterval(() => {
+      if (!navigator.onLine || document.visibilityState !== 'visible') return
+      restoreSession()
+        .then((bundle) => {
+          if (bundle) hydrateLive(bundle)
+        })
+        .catch(() => undefined)
+    }, 5 * 60_000)
+    return () => clearInterval(id)
+  }, [mode, phase, pendingNow, hydrateLive])
   // An idle kiosk left on overnight must notice the new day without being re-rendered every second.
   const [, setDayTick] = useState(0)
   useEffect(() => {
