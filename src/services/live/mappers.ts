@@ -211,6 +211,7 @@ export function employeeFromRow(row: Record<string, unknown>): Employee {
     pinChangedAt: row.pin_changed_at === undefined ? undefined : (row.pin_changed_at as string | null),
     rfc: (row.rfc as string | null) || undefined,
     remotePunch: row.remote_punch === true || undefined,
+    portalPunch: row.portal_punch === undefined ? undefined : row.portal_punch === true,
     curp: row.curp as string | undefined,
     address: row.address as string | undefined,
     emergencyContact: row.emergency_contact as Employee['emergencyContact'],
@@ -242,6 +243,8 @@ export function employeeToRow(e: Employee) {
     ...(e.rfc ? { rfc: e.rfc } : {}),
     // Same for "remote_punch" (migration 013).
     ...(e.remotePunch ? { remote_punch: true } : {}),
+    // Same for "portal_punch" (migration 023): the database default is "no permission", so only "yes" is sent.
+    ...(e.portalPunch ? { portal_punch: true } : {}),
     curp: e.curp ?? null,
     address: e.address ?? null,
     emergency_contact: e.emergencyContact ?? null,

@@ -268,6 +268,8 @@ export interface Employee {
   rfc?: string // printed on the badge
   /** Can check in from the phone anywhere (home office, sales, drivers): the branch zone is not checked. */
   remotePunch?: boolean
+  /** Allowed to check in from the portal on their phone. false = only at the clock; absent = no such column yet (allowed). */
+  portalPunch?: boolean
   curp?: string
   address?: string
   emergencyContact?: {

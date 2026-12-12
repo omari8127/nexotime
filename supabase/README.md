@@ -22,6 +22,8 @@ Ejecuta en el **SQL Editor** de tu proyecto de Supabase, en este orden y una sol
 16. `migrations/016_cierre_de_periodo.sql` — **cierre de periodo de nómina**: tabla `payroll_periods` (copia de las cuentas del periodo, quién cerró y cuándo; si se reabre, quién y por qué), funciones `close_payroll_period` (propietario, administrador o RH; solo periodos terminados, de hasta 62 días y sin cruzarse con otro cierre) y `reopen_payroll_period` (solo propietario o administrador, con motivo), y un candado en `attendance_records` que impide agregar, cambiar o borrar checadas de fechas cerradas. No estorba a procesos internos del servidor (limpieza de fotos).
 20. `migrations/020_eliminar_empresas.sql` — **eliminar empresas desde el panel del administrador** (`platform_delete_company`): borra la empresa con todos sus datos y los accesos de sus usuarios. Pide el nombre exacto, no borra una empresa con pagos registrados sin confirmación aparte y nunca toca a un administrador de la plataforma. Es irreversible: respalda antes de borrar empresas reales. (Las migraciones 017 a 019 las agregó el panel del administrador; ver sus encabezados.)
 
+23. `migrations/023_permiso_checar_celular.sql` — **quién puede checar desde el celular**: cada empleado tiene el permiso `portal_punch`. Los que ya existían lo conservan; los nuevos empiezan sin él y checan solo en el reloj. Sin permiso la base de datos rechaza la checada del portal, aunque alguien manipule la página.
+
 Las migraciones se pueden volver a correr sin dañar nada.
 
 ## Verificación

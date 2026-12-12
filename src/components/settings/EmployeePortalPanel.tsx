@@ -8,6 +8,7 @@ import { useDataStore } from '@/store/dataStore'
 import { usePermissions } from '@/hooks/useScopedData'
 import { qrSvg } from '@/lib/credentials'
 import { PortalZoneSettings } from '@/components/settings/PortalZoneSettings'
+import { PortalPunchPermission } from '@/components/settings/PortalPunchPermission'
 
 /**
  * Configuración → Portal de empleados: the code and link the company hands to its people so they
@@ -122,6 +123,8 @@ export function EmployeePortalPanel() {
             }}
           />
         </div>
+
+        <PortalPunchPermission />
 
         <PortalZoneSettings />
 

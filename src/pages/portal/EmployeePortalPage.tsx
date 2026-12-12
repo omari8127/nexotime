@@ -296,7 +296,15 @@ export function EmployeePortalPage() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
           >
-            {tab === 'checar' ? (
+            {tab === 'checar' && employee.portalPunch === false ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
+                <MapPinOff className="mx-auto h-8 w-8 text-slate-400" />
+                <p className="mt-3 text-[15px] font-semibold text-slate-900">Tu empresa no permite checar desde el celular</p>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  Registra tu entrada y salida en el reloj checador de tu sucursal. Aquí puedes ver tus registros y pedir vacaciones.
+                </p>
+              </div>
+            ) : tab === 'checar' ? (
               <PunchPanel
                 state={state}
                 todayRecord={todayRecord}

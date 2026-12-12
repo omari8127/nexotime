@@ -235,6 +235,9 @@ const demo: PortalApi = {
 
   async punch(token, record, photo) {
     const employee = demoEmployee(token)
+    if (employee.portalPunch === false) {
+      throw new Error('Tu empresa no te permite checar desde el celular. Registra tu asistencia en el reloj checador de tu sucursal.')
+    }
     const punch = record.punches.find((p) => p.photoEvidence?.id === photo.id)
     if (!punch) throw new Error('La foto no corresponde a este movimiento.')
     // Same location rules as the database (migration 013).

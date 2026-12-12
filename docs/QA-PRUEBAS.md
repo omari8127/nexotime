@@ -111,6 +111,13 @@ Marca cada punto; si alguno falla, no se entrega.
 - [ ] Si un administrador cambia el PIN de ese empleado, el portal le vuelve a invitar a elegir el suyo.
 - [ ] Con un supervisor: Empleados se ve completo, pero no muestra PIN ni credenciales. Con administrador/RH sí (después de correr la migración 021).
 
+### 3.12 Quién puede checar desde el celular
+- [ ] Empleados → Editar → «Puede checar desde su celular»: los empleados nuevos empiezan apagado; los que ya existían quedan encendidos al correr la migración 023. «Desde cualquier lugar» solo aparece con el permiso encendido.
+- [ ] Un empleado sin permiso entra al portal con su PIN, ve sus registros y puede pedir vacaciones, pero en «Checar» solo lee que use el reloj de su sucursal.
+- [ ] Desde un celular, aunque se manipule la página, la base de datos rechaza la checada de quien no tiene permiso («Tu empresa no te permite checar desde el celular»).
+- [ ] Configuración → Portal de empleados: muestra «X de Y empleados pueden checar desde el celular»; «Quitar a todos» y «Permitir a todos» piden confirmación.
+- [ ] En el reloj checador (tablet) todos siguen checando igual, tengan o no el permiso.
+
 ## 4. Sin conexión
 - [ ] Apagar el Wi‑Fi: checar a 3 personas. Debe decir que quedó guardado y mostrar "Sin conexión".
 - [ ] Prender el Wi‑Fi: la cola se envía sola ("Sincronizado") y las checadas aparecen en el panel.

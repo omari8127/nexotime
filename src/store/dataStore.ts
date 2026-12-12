@@ -124,6 +124,7 @@ export interface NewEmployeeInput {
   pin?: string
   rfc?: string
   remotePunch?: boolean
+  portalPunch?: boolean
   curp?: string
   address?: string
   emergencyContact?: Employee['emergencyContact']
@@ -453,6 +454,7 @@ export const useDataStore = create<DataState>((set, get) => {
     pin: input.pin || undefined,
     rfc: input.rfc || undefined,
     remotePunch: input.remotePunch || undefined,
+    portalPunch: input.portalPunch ?? false,
     curp: input.curp || undefined,
     address: input.address || undefined,
     emergencyContact: input.emergencyContact,

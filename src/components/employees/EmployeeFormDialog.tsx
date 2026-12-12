@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { QrCode, Barcode, ScanFace, UserRound, KeyRound, MapPinned } from 'lucide-react'
+import { QrCode, Barcode, ScanFace, UserRound, KeyRound, MapPinned, Smartphone } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -96,6 +96,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
         pin: employee.pin ?? '',
         rfc: employee.rfc ?? '',
         remotePunch: !!employee.remotePunch,
+        portalPunch: employee.portalPunch !== false,
         curp: employee.curp ?? '',
         address: employee.address ?? '',
         emergencyName: employee.emergencyContact?.name ?? '',
@@ -174,6 +175,9 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
       rfc: rfc ?? (employee?.rfc ? '' : undefined),
       // Only sent when it is on or being turned off (a database without migration 013 has no such column).
       remotePunch: form.remotePunch || employee?.remotePunch ? form.remotePunch : undefined,
+      // New employees start without it (the database default); only a change is sent, so a database that has not
+      // run migration 023 yet keeps saving employees.
+      portalPunch: form.portalPunch !== (employee ? employee.portalPunch !== false : false) ? form.portalPunch : undefined,
       curp: form.curp.trim() || undefined,
       address: form.address.trim() || undefined,
       emergencyContact: form.emergencyName.trim()
@@ -377,6 +381,23 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
             <p className={SECTION_TITLE}>Checar desde el celular</p>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
               <div className="flex items-start gap-2.5">
+                <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <p className="text-sm font-medium">Puede checar desde su celular</p>
+                  <p className="text-xs text-muted-foreground">
+                    Apagado, solo checa en el reloj checador de su sucursal: aunque entre al portal con su PIN, no
+                    puede registrar entradas ni salidas desde su casa. Sí ve sus registros y puede pedir vacaciones.
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={form.portalPunch}
+                onCheckedChange={(v) => set(v ? { portalPunch: true } : { portalPunch: false, remotePunch: false })}
+              />
+            </div>
+            {form.portalPunch ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
+              <div className="flex items-start gap-2.5">
                 <MapPinned className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div>
                   <p className="text-sm font-medium">Puede checar desde cualquier lugar</p>
@@ -388,6 +409,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
               </div>
               <Switch checked={form.remotePunch} onCheckedChange={(v) => set({ remotePunch: v })} />
             </div>
+            ) : null}
           </div>
 
           {/* Adicional */}
@@ -466,6 +488,7 @@ function blank(employeeNumber: string, hireDate: string, branchId?: string, sche
     pin: '',
     rfc: '',
     remotePunch: false,
+    portalPunch: false,
     curp: '',
     address: '',
     emergencyName: '',
