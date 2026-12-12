@@ -1,12 +1,21 @@
 import { useState } from 'react'
-import { Download, X } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Check, Download, Ellipsis, EllipsisVertical, MonitorDown, Share, SquarePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useInstallApp } from '@/hooks/useInstallApp'
-import { dismissInstall, installDismissed, installSteps, shouldOfferInstall } from '@/lib/installApp'
+import { dismissInstall, installDismissed, installSteps, shouldOfferInstall, type StepIcon } from '@/lib/installApp'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useDataStore } from '@/store/dataStore'
+
+const STEP_ICONS: Record<StepIcon, typeof Share> = {
+  share: Share,
+  more: Ellipsis,
+  addToHome: SquarePlus,
+  menu: EllipsisVertical,
+  install: MonitorDown,
+  done: Check,
+}
 
 /**
  * Invites whoever opened NEXOTIME in a browser tab to install it: its own icon, full screen, no address bar.
@@ -30,6 +39,8 @@ export function InstallAppBanner({ floating = false, audience = 'staff' }: { flo
 
   const offer = shouldOfferInstall({ signedIn, standalone, dismissed, platform, nativePrompt, inAppBrowser })
   const how = installSteps(platform, audience)
+  // Safari keeps its buttons at the bottom on an iPhone and at the top right on an iPad.
+  const bigScreen = typeof window !== 'undefined' && window.innerWidth >= 700
 
   const hide = () => {
     try {
@@ -84,15 +95,44 @@ export function InstallAppBanner({ floating = false, audience = 'staff' }: { flo
           </DialogHeader>
           <ol className="space-y-3 text-sm">
             {how.steps.map((step, i) => (
-              <li key={step} className="flex gap-3">
+              <li key={step.text} className="flex items-start gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                   {i + 1}
                 </span>
-                <span className="pt-0.5">{step}</span>
+                <span className="min-w-0 flex-1 pt-0.5">
+                  {step.text}
+                  {/* The buttons to look for, drawn as the phone shows them. */}
+                  <span className="mt-2 flex gap-2" aria-hidden>
+                  {step.icons?.map((icon) => {
+                    const Icon = STEP_ICONS[icon]
+                    return (
+                      <span key={icon} className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-secondary text-sky-600">
+                        <Icon className="h-6 w-6" />
+                      </span>
+                    )
+                  })}
+                  </span>
+                </span>
               </li>
             ))}
           </ol>
           {how.note ? <p className="rounded-lg bg-secondary p-3 text-sm text-muted-foreground">{how.note}</p> : null}
+          {platform === 'ios' ? (
+            <p className="flex items-center justify-center gap-2 text-sm font-semibold text-sky-600">
+              {bigScreen ? (
+                <>
+                  En el iPad, los botones están arriba a la derecha
+                  <ArrowUpRight className="h-5 w-5 animate-bounce" />
+                </>
+              ) : (
+                <>
+                  <ArrowDown className="h-5 w-5 animate-bounce" />
+                  Están en la barra de abajo
+                  <ArrowDown className="h-5 w-5 animate-bounce" />
+                </>
+              )}
+            </p>
+          ) : null}
           <DialogFooter>
             <Button onClick={() => setHelp(false)}>Entendido</Button>
           </DialogFooter>

@@ -30,20 +30,28 @@ export function isStandalone(env: {
   return ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => media(`(display-mode: ${mode})`).matches)
 }
 
+/** The browser button a step talks about, drawn next to it. */
+export type StepIcon = 'share' | 'more' | 'addToHome' | 'menu' | 'install' | 'done'
+
+export interface InstallStep {
+  text: string
+  icons?: StepIcon[]
+}
+
 export interface InstallSteps {
   title: string
-  steps: string[]
+  steps: InstallStep[]
   note?: string
 }
 
 export function installSteps(platform: InstallPlatform, audience: 'staff' | 'employee' = 'staff'): InstallSteps {
   if (platform === 'ios') {
     return {
-      title: 'Instalar en iPhone o iPad',
+      title: 'Poner el ícono en iPhone o iPad',
       steps: [
-        'Abre esta página en Safari y toca el botón Compartir (el cuadro con la flecha hacia arriba).',
-        'Baja y elige «Agregar a pantalla de inicio».',
-        'Toca «Agregar». Abre NEXOTIME desde su nuevo ícono: se ve en pantalla completa, sin la barra del navegador.',
+        { text: 'En Safari toca Compartir. Si no lo ves, toca primero el botón de tres puntos.', icons: ['share', 'more'] },
+        { text: 'Desliza la lista y elige «Agregar a pantalla de inicio» (o «Agregar a inicio»).', icons: ['addToHome'] },
+        { text: 'Toca «Agregar», arriba a la derecha. Listo: abre NEXOTIME desde tu nuevo ícono.', icons: ['done'] },
       ],
       note:
         audience === 'employee'
@@ -55,17 +63,20 @@ export function installSteps(platform: InstallPlatform, audience: 'staff' | 'emp
     return {
       title: 'Instalar en Android',
       steps: [
-        'En Chrome, toca el menú ⋮ (arriba a la derecha).',
-        'Elige «Instalar aplicación» (o «Agregar a la pantalla principal»).',
-        'Confirma. Abre NEXOTIME desde su nuevo ícono: se ve en pantalla completa, sin la barra del navegador.',
+        { text: 'En Chrome, toca el menú de tres puntos (arriba a la derecha).', icons: ['menu'] },
+        { text: 'Elige «Instalar aplicación» (o «Agregar a la pantalla principal»).', icons: ['addToHome'] },
+        { text: 'Confirma. Abre NEXOTIME desde su nuevo ícono: se ve en pantalla completa, sin la barra del navegador.', icons: ['done'] },
       ],
     }
   }
   return {
     title: 'Instalar en esta computadora',
     steps: [
-      'En Chrome o Edge, haz clic en el ícono de instalar que aparece al final de la barra de direcciones, o en el menú ⋮ → «Instalar NEXOTIME».',
-      'Confirma. NEXOTIME se abre en su propia ventana, con su ícono en el escritorio o en la barra de tareas.',
+      {
+        text: 'En Chrome o Edge, haz clic en el ícono de instalar al final de la barra de direcciones, o en el menú → «Instalar NEXOTIME».',
+        icons: ['install'],
+      },
+      { text: 'Confirma. NEXOTIME se abre en su propia ventana, con su ícono en el escritorio o en la barra de tareas.', icons: ['done'] },
     ],
   }
 }

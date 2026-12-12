@@ -49,10 +49,12 @@ describe('¿ya se abre como app?', () => {
 
 describe('pasos de instalación', () => {
   it('cada equipo tiene sus pasos y el iPad avisa de su sesión propia', () => {
-    expect(installSteps('ios').steps.join(' ')).toMatch(/Compartir.*Agregar a pantalla de inicio/)
+    const text = (p: 'ios' | 'android' | 'desktop') => installSteps(p).steps.map((s) => s.text).join(' ')
+    expect(text('ios')).toMatch(/Compartir.*tres puntos.*Agregar a pantalla de inicio/)
+    expect(installSteps('ios').steps[0].icons).toEqual(['share', 'more'])
     expect(installSteps('ios').note).toMatch(/cuenta del reloj/)
-    expect(installSteps('android').steps.join(' ')).toMatch(/Instalar aplicación/)
-    expect(installSteps('desktop').steps.join(' ')).toMatch(/Instalar NEXOTIME/)
+    expect(text('android')).toMatch(/Instalar aplicación/)
+    expect(text('desktop')).toMatch(/Instalar NEXOTIME/)
   })
 })
 
