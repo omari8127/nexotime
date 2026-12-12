@@ -22,6 +22,11 @@ export function companyAccessId(company: Pick<Company, 'rfc' | 'portalCode'>): s
 }
 
 /** The address that opens the employee sign-in with the company (and the person's number) already filled in. */
+/** The secret link of one employee (migration 026): a random code that says nothing about them. */
+export function secretLink(origin: string, code: string): string {
+  return `${origin}/e/${encodeURIComponent(code)}`
+}
+
 export function portalLink(origin: string, company: Pick<Company, 'rfc' | 'portalCode'>, employeeNumber?: string): string | null {
   const id = companyAccessId(company)
   if (!id) return null

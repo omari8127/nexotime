@@ -64,6 +64,7 @@ const MyAttendancePage = page(() => import('@/pages/MyAttendancePage'), 'MyAtten
 const IncidenciasPage = page(() => import('@/pages/IncidenciasPage'), 'IncidenciasPage')
 const VacationsPage = page(() => import('@/pages/VacationsPage'), 'VacationsPage')
 const ActivationPage = page(() => import('@/pages/portal/ActivationPage'), 'ActivationPage')
+const PersonalLinkPage = page(() => import('@/pages/portal/PersonalLinkPage'), 'PersonalLinkPage')
 const EmployeePortalPage = page(() => import('@/pages/portal/EmployeePortalPage'), 'EmployeePortalPage')
 const EmployeePortalLink = page(() => import('@/pages/portal/EmployeePortalPage'), 'EmployeePortalLink')
 // The platform owner's own panel: it runs apart from the companies' program.
@@ -117,6 +118,7 @@ export function App() {
           <Route path="/activar" element={<ActivationPage />} />
           <Route path="/empleado" element={<EmployeePortalPage />} />
           <Route path="/empleado/:code" element={<EmployeePortalLink />} />
+          <Route path="/e/:code" element={<PersonalLinkPage />} />
           <Route path={LEGAL_PATHS.aviso} element={<AvisoLegalPage />} />
           <Route path={LEGAL_PATHS.privacidad} element={<PrivacidadPage />} />
           <Route path={LEGAL_PATHS.terminos} element={<TerminosPage />} />

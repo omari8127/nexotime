@@ -51,6 +51,10 @@ export interface PortalApi {
   /** True when running on the in-memory demo company. */
   demo: boolean
   login(companyCode: string, employeeNumber: string, pin: string): Promise<string>
+  /** Who a secret link belongs to (first name and company), before the PIN. null: it no longer works. */
+  linkInfo(code: string): Promise<{ name: string; company: string } | null>
+  /** Signing in from the secret link: only the PIN is typed. */
+  loginWithLink(code: string, pin: string): Promise<string>
   state(token: string): Promise<PortalState>
   punch(token: string, record: AttendanceRecord, photo: PhotoCapture): Promise<AttendanceRecord>
   requestVacation(token: string, from: string, to: string, reason: string): Promise<Incidencia>
@@ -110,6 +114,17 @@ const live: PortalApi = {
       p_employee_number: employeeNumber,
       p_pin: pin,
     })
+    if (!result?.ok || !result.token) throw new Error(result?.error ?? 'No se pudo entrar.')
+    return result.token
+  },
+
+  async linkInfo(code) {
+    const result = await rpc<{ ok: boolean; name?: string; company?: string }>('employee_link_info', { p_code: code })
+    return result?.ok ? { name: result.name ?? '', company: result.company ?? '' } : null
+  },
+
+  async loginWithLink(code, pin) {
+    const result = await rpc<{ ok: boolean; error?: string; token?: string }>('employee_portal_login_link', { p_code: code, p_pin: pin })
     if (!result?.ok || !result.token) throw new Error(result?.error ?? 'No se pudo entrar.')
     return result.token
   },
@@ -215,6 +230,20 @@ const demo: PortalApi = {
       : active.filter((e) => digits !== '' && Number(e.employeeNumber.replace(/\D/g, '')) === Number(digits))
     if (matches.length !== 1 || !matches[0].pin || matches[0].pin !== pin) throw fail
     return DEMO_PREFIX + matches[0].id
+  },
+
+  // The demo has no secret links of its own: "demo-<id>" stands for one.
+  async linkInfo(code) {
+    const { company, employees } = useDataStore.getState()
+    const employee = employees.find((e) => `demo-${e.id}` === code && e.status === 'active')
+    return employee ? { name: employee.firstName, company: company.name } : null
+  },
+
+  async loginWithLink(code, pin) {
+    const { employees } = useDataStore.getState()
+    const employee = employees.find((e) => `demo-${e.id}` === code && e.status === 'active')
+    if (!employee?.pin || employee.pin !== pin) throw new Error('PIN incorrecto.')
+    return DEMO_PREFIX + employee.id
   },
 
   async state(token) {

@@ -20,6 +20,7 @@ import { useDataStore } from '@/store/dataStore'
 import { useScopedData } from '@/hooks/useScopedData'
 import { useToday } from '@/hooks/useToday'
 import { generateBarcodeValue, generateQrValue, takenBarcodes } from '@/lib/credentials'
+import { pinProblem } from '@/lib/pin'
 import { normalizeRfc } from '@/lib/importNormalize'
 import { faceSampleState } from '@/lib/face'
 import { SelectWithCustom } from '@/components/shared/SelectWithCustom'
@@ -127,6 +128,10 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
 
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
 
+  // Only a PIN being set now: someone who already had an easy one can still have the rest of their data edited.
+  const typedPin = form.pin.trim()
+  const easyPin = typedPin.length === 4 && typedPin !== (employee?.pin ?? '') ? pinProblem(typedPin, form.employeeNumber) : null
+
   const canSave =
     form.firstName.trim() && form.lastNamePaternal.trim() && form.branchId && form.scheduleId
 
@@ -142,6 +147,10 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
     }
     if (methods.pin && !/^\d{4}$/.test(form.pin.trim())) {
       toast.error('PIN inválido', 'El PIN debe tener exactamente 4 dígitos (o desactiva el método PIN).')
+      return
+    }
+    if (methods.pin && easyPin) {
+      toast.error('PIN muy fácil', easyPin)
       return
     }
     const rfc = form.rfc.trim() ? normalizeRfc(form.rfc) : undefined
@@ -407,6 +416,7 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
                   placeholder="Ej. 4820"
                   className="max-w-[140px]"
                 />
+                {easyPin ? <p className="mt-1 text-xs font-medium text-rose-600">{easyPin}</p> : null}
               </Field>
             ) : null}
           </div>

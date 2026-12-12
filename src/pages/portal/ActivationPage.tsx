@@ -11,7 +11,7 @@ import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
 import { isStaffRole } from '@/data/roles'
 import { useDataStore } from '@/store/dataStore'
 import { demoPortalAccess, portalApi } from '@/services/portal/portalApi'
-import { readPortalToken, readRememberedAccess, rememberAccess, savePortalToken } from '@/services/portal/portalSession'
+import { readPortalToken, readRememberedAccess, rememberAccess, rememberLink, savePortalToken } from '@/services/portal/portalSession'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 
@@ -85,6 +85,7 @@ export function ActivationPage() {
       const token = await portalApi.login(code, number, pin)
       savePortalToken(token, personalDevice && keep)
       rememberAccess({ code: code.trim().toUpperCase(), number: number.trim() })
+      rememberLink(null)
       // The address keeps company and number: an iPhone icon added from here opens with them filled in.
       const query = new URLSearchParams({ empresa: code.trim().toUpperCase(), numero: number.trim() })
       navigate(`/empleado?${query}`, { replace: true })

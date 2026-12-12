@@ -48,3 +48,23 @@ export function rememberAccess(access: RememberedAccess) {
     /* ignore */
   }
 }
+
+/** The secret link this phone signed in with, so a finished session goes back to it. */
+const LINK_KEY = 'nexotime.portal.link'
+
+export function readRememberedLink(): string | null {
+  try {
+    return localStorage.getItem(LINK_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function rememberLink(code: string | null) {
+  try {
+    if (code) localStorage.setItem(LINK_KEY, code)
+    else localStorage.removeItem(LINK_KEY)
+  } catch {
+    /* ignore */
+  }
+}

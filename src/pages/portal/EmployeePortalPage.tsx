@@ -50,7 +50,7 @@ import { countVacationDays, vacationBalance } from '@/lib/vacations'
 import { cn, formatClock24, formatLongDate, formatShortDate, formatTime12 } from '@/lib/utils'
 import type { PhotoCapture } from '@/lib/photoEvidence'
 import { PortalSessionError, PortalStaleError, portalApi, type PortalState } from '@/services/portal/portalApi'
-import { readPortalToken, savePortalToken } from '@/services/portal/portalSession'
+import { readPortalToken, savePortalToken, readRememberedLink } from '@/services/portal/portalSession'
 import type { AttendanceRecord, Incidencia, PunchLocation, PunchType } from '@/types'
 
 type Tab = 'checar' | 'asistencia' | 'vacaciones'
@@ -132,7 +132,8 @@ export function EmployeePortalPage() {
     (message?: string) => {
       savePortalToken(null)
       if (message) toast.info('Sesión terminada', message)
-      navigate('/activar?modo=empleado', { replace: true })
+      const link = readRememberedLink()
+      navigate(link ? `/e/${link}` : '/activar?modo=empleado', { replace: true })
     },
     [navigate],
   )
@@ -168,7 +169,12 @@ export function EmployeePortalPage() {
   )
 
   // Company and number in the address (from the personal link) travel to the sign-in.
-  if (!token) return <Navigate to={`/activar?modo=empleado${window.location.search.replace(/^\?/, '&')}`} replace />
+  if (!token) {
+    const query = new URLSearchParams(window.location.search)
+    const link = query.get('e') ?? (query.has('empresa') ? null : readRememberedLink())
+    if (link) return <Navigate to={`/e/${encodeURIComponent(link)}`} replace />
+    return <Navigate to={`/activar?modo=empleado${window.location.search.replace(/^\?/, '&')}`} replace />
+  }
   if (!state) {
     return failure ? (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">

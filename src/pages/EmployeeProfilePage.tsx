@@ -31,6 +31,8 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { usePermissions, useScopedData } from '@/hooks/useScopedData'
 import { useDataStore } from '@/store/dataStore'
 import { copyEmployeeLink } from '@/components/employees/copyEmployeeLink'
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
+import { pinProblem } from '@/lib/pin'
 import { WEEKDAY_LABEL, calculateWeeklyHours } from '@/lib/attendance'
 import { weekDates } from '@/lib/week'
 import { formatDuration, formatShortDate, formatTime12 } from '@/lib/utils'
@@ -46,6 +48,8 @@ export function EmployeeProfilePage() {
   const attendance = useDataStore((s) => s.attendance)
   const audit = useDataStore((s) => s.audit)
   const company = useDataStore((s) => s.company)
+  const live = useDataStore((s) => s.mode === 'live')
+  const [renewOpen, setRenewOpen] = useState(false)
 
   // Only employees this user is allowed to see (branch / department scope) —
   // opening someone else's URL by hand just shows "no encontrado".
@@ -447,7 +451,23 @@ export function EmployeeProfilePage() {
                     : 'No registrado'
                 }
               />
-              <PinInfo key={employee.id} pin={employee.pin} />
+              <PinInfo key={employee.id} pin={employee.pin} employeeNumber={employee.employeeNumber} />
+              {live && can('employees.edit') && employee.status === 'active' ? (
+                <div>
+                  <p className="text-xs text-muted-foreground">Link personal</p>
+                  <button type="button" onClick={() => setRenewOpen(true)} className="mt-0.5 text-xs font-medium text-primary hover:underline">
+                    Cambiar el link (anula el anterior)
+                  </button>
+                  <ConfirmDialog
+                    open={renewOpen}
+                    onOpenChange={setRenewOpen}
+                    title={`¿Cambiar el link de ${employee.firstName}?`}
+                    description="El link anterior deja de funcionar y se cierra su sesión en el celular. Úsalo si perdió el teléfono o el link lo tiene alguien más."
+                    confirmLabel="Cambiar y copiar"
+                    onConfirm={() => void copyEmployeeLink(company, employee, { renew: true })}
+                  />
+                </div>
+              ) : null}
             </CardContent>
           </Card>
         </TabsContent>
@@ -506,7 +526,7 @@ export function EmployeeProfilePage() {
 }
 
 /** The employee's key, hidden until asked for: the administration can tell it to someone who forgot it. */
-function PinInfo({ pin }: { pin?: string }) {
+function PinInfo({ pin, employeeNumber }: { pin?: string; employeeNumber: string }) {
   const role = useDataStore((s) => s.currentUser.role)
   const [shown, setShown] = useState(false)
   // The database only hands the PIN to these roles (migration 021).
@@ -526,6 +546,9 @@ function PinInfo({ pin }: { pin?: string }) {
           {shown ? 'Ocultar' : 'Ver'}
         </button>
       </div>
+      {pinProblem(pin, employeeNumber) ? (
+        <p className="mt-0.5 text-xs font-medium text-rose-600">Muy fácil de adivinar: cámbialo en Editar.</p>
+      ) : null}
     </div>
   )
 }

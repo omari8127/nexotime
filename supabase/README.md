@@ -25,6 +25,7 @@ Ejecuta en el **SQL Editor** de tu proyecto de Supabase, en este orden y una sol
 23. `migrations/023_permiso_checar_celular.sql` — **quién puede checar desde el celular**: cada empleado tiene el permiso `portal_punch`. Los que ya existían lo conservan; los nuevos empiezan sin él y checan solo en el reloj. Sin permiso la base de datos rechaza la checada del portal, aunque alguien manipule la página.
 24. `migrations/024_portal_rfc_y_sesion.sql` — el empleado entra con el **RFC de la empresa** (el código anterior sigue sirviendo), su sesión dura 30 días y se cierra si un administrador le cambia el PIN; dos empresas no pueden compartir RFC; `platform_set_rfc` para capturarlo al dar de alta.
 25. `migrations/025_reloj_descarga_ligera.sql` — `company_data_version()`: el reloj checador pregunta qué cambió y descarga solo eso, en vez de toda la empresa cada 5 minutos. Solo lee; sin ella la app sigue como antes.
+26. `migrations/026_links_secretos.sql` — **link secreto por empleado** (`/e/…`): no muestra RFC ni número, solo pide el PIN, y se puede cambiar (anula el anterior). Sin ella, «Copiar link» sigue dando el link con RFC y número.
 
 Las migraciones se pueden volver a correr sin dañar nada.
 

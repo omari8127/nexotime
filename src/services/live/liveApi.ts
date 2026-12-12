@@ -493,6 +493,15 @@ export async function liveReopenPayrollPeriod(id: string, reason: string): Promi
   return payrollPeriodFromRow(data as Record<string, unknown>)
 }
 
+/** The secret code of an employee's personal link (migration 026); `renew` voids the previous one.
+ *  null: the database does not have that function yet. */
+export async function liveEmployeeLinkCode(employeeId: string, renew = false): Promise<string | null> {
+  const { data, error } = await client().rpc('employee_link', { p_employee_id: employeeId, p_renew: renew })
+  if (!error) return data as string
+  if (error.code === 'PGRST202' || error.code === '42883') return null
+  throw new Error(error.message)
+}
+
 export async function liveDeleteIncidencia(id: string) {
   const db = client()
   const { error } = await db.from('incidencias').delete().eq('id', id)

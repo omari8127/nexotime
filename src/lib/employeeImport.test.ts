@@ -19,7 +19,7 @@ const row = (overrides: Partial<Record<(typeof F)[keyof typeof F], string>> = {}
   [F.branch]: 'Sucursal Centro',
   [F.schedule]: 'Horario general',
   [F.hireDate]: '2026-01-15',
-  [F.pin]: '1234',
+  [F.pin]: '4829',
   [F.phone]: '',
   [F.email]: '',
   [F.curp]: '',
@@ -98,5 +98,12 @@ describe('parseEmployeeImportRows', () => {
     expect(new Set(qrs).size).toBe(2)
     expect(r.rows[0].input?.identifications.find((i) => i.method === 'employee_number')?.enabled).toBe(true)
     expect(r.rows[0].input?.identifications.find((i) => i.method === 'face')?.enabled).toBe(false)
+  })
+})
+
+describe('PIN fácil al importar', () => {
+  it('se rechaza, igual que en el formulario', () => {
+    const result = parseEmployeeImportRows(headers, [row({ [F.pin]: '1111' })], ctx)
+    expect(result.rows[0].errors.join(' ')).toMatch(/fácil de adivinar/)
   })
 })

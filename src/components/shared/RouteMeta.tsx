@@ -56,6 +56,7 @@ const PUBLIC: Record<string, Meta> = {
 const PRIVATE_TITLES: [prefix: string, title: string][] = [
   ['/clock', 'Reloj checador'],
   ['/empleado', 'Portal de empleados'],
+  ['/e', 'Mi asistencia'],
   ['/onboarding', 'Configuración inicial'],
   ['/mi-asistencia', 'Mi asistencia'],
   ['/empleados', 'Empleados'],

@@ -2,6 +2,7 @@
  * Bulk employee import: builds the downloadable template and validates a
  * spreadsheet the customer filled in before any employee is actually created.
  */
+import { pinProblem } from '@/lib/pin'
 import { generateQrValue } from '@/lib/credentials'
 import { normalizeDate, normalizeKey, normalizeRfc } from '@/lib/importNormalize'
 import type { SheetColumn, WorkbookPayload } from '@/services/exportService'
@@ -68,7 +69,7 @@ export function buildEmployeeImportTemplate(ctx: {
     [EMPLOYEE_IMPORT_FIELDS.branch]: ctx.branches[0]?.name ?? 'Sucursal Centro',
     [EMPLOYEE_IMPORT_FIELDS.schedule]: ctx.schedules[0]?.name ?? 'Horario general',
     [EMPLOYEE_IMPORT_FIELDS.hireDate]: new Date().toISOString().slice(0, 10),
-    [EMPLOYEE_IMPORT_FIELDS.pin]: '1234',
+    [EMPLOYEE_IMPORT_FIELDS.pin]: '4829',
     [EMPLOYEE_IMPORT_FIELDS.phone]: '5512345678',
     [EMPLOYEE_IMPORT_FIELDS.email]: 'juan.perez@empresa.com',
     [EMPLOYEE_IMPORT_FIELDS.curp]: '',
@@ -147,6 +148,10 @@ export function parseEmployeeImportRows(
 
     const pin = val('pin')
     if (pin && !/^\d{4}$/.test(pin)) errors.push('El PIN debe tener exactamente 4 dígitos, o déjalo vacío.')
+    else if (pin) {
+      const easy = pinProblem(pin, employeeNumber)
+      if (easy) errors.push(easy)
+    }
 
     const email = val('email')
     if (email && !/^\S+@\S+\.\S+$/.test(email)) errors.push('El correo no es válido.')
