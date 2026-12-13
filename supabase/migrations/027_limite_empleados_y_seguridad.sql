@@ -230,10 +230,18 @@ revoke all on function public.platform_list_companies() from public, anon;
 grant execute on function public.platform_list_companies() to authenticated;
 revoke all on function public.admin_create_profile(uuid, text, text, text, uuid, uuid[], text[]) from public, anon;
 grant execute on function public.admin_create_profile(uuid, text, text, text, uuid, uuid[], text[]) to authenticated;
-revoke all on function public.get_google_drive_status() from public, anon;
-grant execute on function public.get_google_drive_status() to authenticated;
-revoke all on function public.disconnect_google_drive() from public, anon;
-grant execute on function public.disconnect_google_drive() to authenticated;
+-- Google Drive (006) es opcional: puede que esta base no lo tenga.
+do $$
+declare
+  f text;
+begin
+  foreach f in array array['public.get_google_drive_status()', 'public.disconnect_google_drive()'] loop
+    if to_regprocedure(f) is not null then
+      execute format('revoke all on function %s from public, anon', f);
+      execute format('grant execute on function %s to authenticated', f);
+    end if;
+  end loop;
+end $$;
 revoke all on function public.guard_employee_limit() from public, anon, authenticated;
 revoke all on function public.guard_owner_profile() from public, anon, authenticated;
 
