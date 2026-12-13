@@ -7,6 +7,7 @@ import { getLocalPhoto, removeLocalPhoto } from '@/services/evidence/localPhotos
 import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
+import { friendlyAuthError } from '@/lib/passwordReset'
 import { clearSnapshot, saveSnapshot } from '@/services/live/snapshot'
 import type { CompanyVersion } from '@/lib/clockRefresh'
 import type {
@@ -100,7 +101,7 @@ export async function signUpCompany(input: {
       ? { data: { terms_version: input.legalVersion, terms_accepted_at: new Date().toISOString() } }
       : undefined,
   })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(friendlyAuthError(error.message))
   if (!data.session) {
     throw new Error(
       'Cuenta creada. Revisa tu correo para confirmarla y después inicia sesión (o desactiva "Confirm email" en Supabase → Authentication → Providers para pruebas).',
@@ -452,19 +453,25 @@ export async function liveInsertDevice(device: Device) {
   if (error) throw new Error(error.message)
 }
 
-/** Insert-or-update by id, so replaying a queued write is always safe. */
-export async function liveUpsertIncidencia(incidencia: Incidencia) {
+/**
+ * Saves a request by id; replaying a queued write is safe. It updates first: a plain upsert also has
+ * to pass the database rule for NEW rows (pending, asked by me), so every approval was rejected.
+ */
+async function saveRequest(table: 'incidencias' | 'correction_requests', row: { id: string }) {
   const db = client()
-  const { error } = await db.from('incidencias').upsert(incidenciaToRow(incidencia), { onConflict: 'id' })
+  const updated = await db.from(table).update(row).eq('id', row.id).select('id')
+  if (updated.error) throw new Error(updated.error.message)
+  if (updated.data.length > 0) return
+  const { error } = await db.from(table).upsert(row, { onConflict: 'id' })
   if (error) throw new Error(error.message)
 }
 
+export async function liveUpsertIncidencia(incidencia: Incidencia) {
+  await saveRequest('incidencias', incidenciaToRow(incidencia))
+}
+
 export async function liveUpsertCorrection(request: CorrectionRequest) {
-  const db = client()
-  const { error } = await db
-    .from('correction_requests')
-    .upsert(correctionToRow(request), { onConflict: 'id' })
-  if (error) throw new Error(error.message)
+  await saveRequest('correction_requests', correctionToRow(request))
 }
 
 /** Closes a period on the server (one transaction; the server re-checks every rule). Online only:
@@ -548,7 +555,7 @@ export async function liveCreateUserAccount(input: {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   })
   const { data, error } = await isolated.auth.signUp({ email: input.email, password: input.password })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(friendlyAuthError(error.message))
   const userId = data.user?.id
   if (!userId) throw new Error('No se pudo crear el acceso. Intenta con otro correo.')
 

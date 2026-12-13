@@ -40,6 +40,9 @@ function explain(message: string): string {
     return 'Falta preparar la base de datos: ejecute en Supabase el archivo SQL más reciente que se le entregó.'
   }
   if (m.includes('totp') || m.includes('mfa')) return 'Código incorrecto o vencido. Escriba el que muestra su app en este momento.'
+  if (m.includes('known to be weak') || m.includes('pwned')) {
+    return 'Esa contraseña es muy común o ya se filtró en Internet. Use otra.'
+  }
   if (m.includes('already registered')) {
     return 'Ese correo ya tiene un acceso en NEXOTIME. Use otro correo, o borre ese usuario en Supabase → Authentication si no pertenece a ninguna empresa.'
   }

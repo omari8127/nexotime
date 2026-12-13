@@ -27,6 +27,7 @@ Ejecuta en el **SQL Editor** de tu proyecto de Supabase, en este orden y una sol
 25. `migrations/025_reloj_descarga_ligera.sql` — `company_data_version()`: el reloj checador pregunta qué cambió y descarga solo eso, en vez de toda la empresa cada 5 minutos. Solo lee; sin ella la app sigue como antes.
 26. `migrations/026_links_secretos.sql` — **link secreto por empleado** (`/e/…`): no muestra RFC ni número, solo pide el PIN, y se puede cambiar (anula el anterior). Sin ella, «Copiar link» sigue dando el link con RFC y número.
 27. `migrations/027_limite_empleados_y_seguridad.sql` — **máximo de empleados por empresa** (lo pone el dueño de la plataforma; la base rechaza el alta que se pase) y refuerzos: el propietario no lo puede desactivar un administrador, tope de intentos al portal por conexión y funciones del panel cerradas sin sesión.
+28. `migrations/028_mas_refuerzos_de_seguridad.sql` — la cuenta de empleado del panel solo agrega checadas del reloj, un supervisor no puede aprobarse su propia incidencia, la auditoría toma el nombre de la sesión y un empleado no puede quedar en sucursal u horario de otra empresa.
 
 Las migraciones se pueden volver a correr sin dañar nada.
 
