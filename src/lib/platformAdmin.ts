@@ -13,6 +13,8 @@ export interface PlatformCompany {
   owner_name: string | null
   owner_email: string | null
   active_employees: number
+  /** Null or absent: no limit (absent before migration 027). */
+  employee_limit?: number | null
   last_login_at: string | null
   total_paid: number
   last_payment_at: string | null

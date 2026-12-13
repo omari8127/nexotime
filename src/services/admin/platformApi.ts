@@ -143,6 +143,8 @@ export interface NewCompany {
   status: Extract<SubscriptionStatus, 'trialing' | 'active'>
   until: string
   timezone: string
+  /** Active employees they paid for; null: no limit. */
+  employeeLimit: number | null
 }
 
 /** Access ids already created whose company step failed: a retry reuses them instead of asking
@@ -150,7 +152,7 @@ export interface NewCompany {
 const pending = new Map<string, { userId: string; password: string }>()
 
 /** Returns the password that actually works for the new access, and whether the RFC could be saved. */
-export async function createCompany(input: NewCompany): Promise<{ password: string; rfcSaved: boolean }> {
+export async function createCompany(input: NewCompany): Promise<{ password: string; rfcSaved: boolean; limitSaved: boolean }> {
   const email = input.email.trim().toLowerCase()
   let access = pending.get(email)
   if (!access) {
@@ -183,8 +185,19 @@ export async function createCompany(input: NewCompany): Promise<{ password: stri
   } catch {
     rfcSaved = false
   }
-  return { password: access.password, rfcSaved }
+  let limitSaved = true
+  if (input.employeeLimit !== null) {
+    try {
+      await setEmployeeLimit(companyId, input.employeeLimit)
+    } catch {
+      limitSaved = false
+    }
+  }
+  return { password: access.password, rfcSaved, limitSaved }
 }
+
+export const setEmployeeLimit = (companyId: string, limit: number | null) =>
+  call<null>('platform_set_employee_limit', { p_company_id: companyId, p_limit: limit })
 
 export const registerPayment = (input: {
   companyId: string

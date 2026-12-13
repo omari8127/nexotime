@@ -91,6 +91,8 @@ export function ImportEmployeesDialog({ open, onOpenChange }: Props) {
       importEmployees(inputs, currentUser)
       toast.success('Empleados importados', `${inputs.length} ${inputs.length === 1 ? 'empleado nuevo' : 'empleados nuevos'}.`)
       close(false)
+    } catch (e) {
+      toast.error('No se importaron', e instanceof Error ? e.message : undefined)
     } finally {
       setImporting(false)
     }

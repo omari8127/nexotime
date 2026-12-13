@@ -13,6 +13,7 @@
  * either way. That seam is what let the whole panel + reloj checador ship
  * before the database existed, and now connects without rewriting a single page.
  */
+import { freeSlots, isLimitError, limitMessage } from '@/lib/employeeLimit'
 import { needsEntryPhoto, validatePhotoCapture, type PhotoCapture } from '@/lib/photoEvidence'
 import { putLocalPhoto, removeLocalPhoto } from '@/services/evidence/localPhotos'
 import { resolveKiosk } from '@/lib/kiosk'
@@ -337,6 +338,18 @@ function persist(mode: BackendMode, fn: () => Promise<unknown>, queueItem?: NewQ
 }
 
 export const useDataStore = create<DataState>((set, get) => {
+  /** Adding `adding` active employees must fit in what the company paid for (migration 027). */
+  const requireRoom = (adding: number) => {
+    const limit = get().company.employeeLimit
+    const free = freeSlots(limit, get().employees)
+    if (limit && free !== null && adding > free) throw new Error(limitMessage(limit))
+  }
+  /** Saves a new employee; if the server says the plan is full, it leaves the screen too. */
+  const insertEmployee = (employee: Employee) =>
+    liveInsertEmployee(employee).catch((err: unknown) => {
+      if (isLimitError(err)) set((s) => ({ employees: s.employees.filter((e) => e.id !== employee.id) }))
+      throw err
+    })
   let photoWriteInFlight = false
   let preparedPhotoId: string | null = null
   const seed = buildMockDatabase()
@@ -505,8 +518,9 @@ export const useDataStore = create<DataState>((set, get) => {
     addEmployee: (input, actor) => {
       requirePermission('employees.create')
       const employee = buildEmployeeFromInput(input)
+      if (employee.status === 'active') requireRoom(1)
       set((s) => ({ employees: [employee, ...s.employees] }))
-      persist(get().mode, () => liveInsertEmployee(employee))
+      persist(get().mode, () => insertEmployee(employee))
       writeAudit(
         {
           action: 'employee.create',
@@ -526,8 +540,9 @@ export const useDataStore = create<DataState>((set, get) => {
       requirePermission('employees.create')
       if (inputs.length === 0) return []
       const created = inputs.map(buildEmployeeFromInput)
+      requireRoom(created.filter((e) => e.status === 'active').length)
       set((s) => ({ employees: [...created, ...s.employees] }))
-      for (const employee of created) persist(get().mode, () => liveInsertEmployee(employee))
+      for (const employee of created) persist(get().mode, () => insertEmployee(employee))
       writeAudit(
         {
           action: 'employee.create',
@@ -549,6 +564,7 @@ export const useDataStore = create<DataState>((set, get) => {
       merged.fullName = [merged.firstName, merged.lastNamePaternal, merged.lastNameMaternal]
         .filter(Boolean)
         .join(' ')
+      if (before.status !== 'active' && merged.status === 'active') requireRoom(1)
       set((s) => ({ employees: s.employees.map((e) => (e.id === id ? merged : e)) }))
       persist(get().mode, () => liveUpdateEmployee(id, { ...patch, fullName: merged.fullName }))
 
@@ -579,6 +595,7 @@ export const useDataStore = create<DataState>((set, get) => {
       const emp = get().employees.find((e) => e.id === id)
       if (!emp) return
       const next = emp.status === 'active' ? 'inactive' : 'active'
+      if (next === 'active') requireRoom(1)
       set((s) => ({
         employees: s.employees.map((e) => (e.id === id ? { ...e, status: next } : e)),
       }))

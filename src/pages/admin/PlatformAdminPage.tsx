@@ -42,6 +42,7 @@ import {
   setSubscription,
   supportThreads,
   type AdminSession,
+  setEmployeeLimit
 } from '@/services/admin/platformApi'
 import type { SubscriptionPlan } from '@/types'
 
@@ -457,7 +458,7 @@ function Panel({
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                       <Datum label="Vence" value={expiryOf(c) ? date(expiryOf(c)) : 'Sin fecha'} />
-                      <Datum label="Empleados activos" value={c.active_employees} />
+                      <Datum label="Empleados activos" value={c.employee_limit ? `${c.active_employees} de ${c.employee_limit}` : c.active_employees} />
                       <Datum label="Pagado en total" value={currency(Number(c.total_paid))} />
                       <Datum label="Último ingreso" value={date(c.last_login_at)} />
                     </dl>
@@ -541,6 +542,15 @@ function Submit({ busy, error, children }: { busy: boolean; error: string; child
   )
 }
 
+/** How many active employees they paid for. Empty: no limit. */
+function LimitField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Field label="Máximo de empleados activos" hint="Según lo que pagó. Vacío = sin límite.">
+      <Input type="number" min="1" max="10000" step="1" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Ej. 20" />
+    </Field>
+  )
+}
+
 function NewCompanyForm({ onClose }: { onClose: () => void }) {
   const [companyName, setCompanyName] = useState('')
   const [rfc, setRfc] = useState('')
@@ -551,6 +561,7 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<'active' | 'trialing'>('active')
   const [until, setUntil] = useState(() => inDays(30))
   const [timezone, setTimezone] = useState('America/Tijuana')
+  const [limit, setLimit] = useState('')
   const [created, setCreated] = useState('')
   const { busy, error, run } = useAction()
 
@@ -567,7 +578,11 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
       status,
       until: endOfDayIso(until),
       timezone,
+      employeeLimit: limit.trim() ? Number(limit) : null,
     })
+    if (!result.limitSaved) {
+      toast.error('El límite de empleados no se guardó', 'Ejecute en Supabase la migración 027 y póngalo con «Cambiar».')
+    }
     if (!result.rfcSaved) {
       toast.error('El RFC no se guardó', 'Ejecute en Supabase la migración 024; la empresa puede capturarlo en Configuración.')
     }
@@ -642,6 +657,7 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
       <Field label="Plan">
         <Select value={plan} options={PLANS} onValueChange={(v) => setPlan(v as SubscriptionPlan)} />
       </Field>
+      <LimitField value={limit} onChange={setLimit} />
       <Field label="Zona horaria">
         <Select value={timezone} options={MX_TIMEZONES.map((z) => ({ value: z.value, label: z.label }))} onValueChange={setTimezone} />
       </Field>
@@ -718,9 +734,12 @@ function PlanForm({ company, onDone }: { company: PlatformCompany; onDone: () =>
     const current = expiryOf(company)
     return current && Date.parse(current) > Date.now() ? toDateInput(current) : inDays(30)
   })
+  const [limit, setLimit] = useState(company.employee_limit ? String(company.employee_limit) : '')
   const { busy, error, run } = useAction()
 
   const submit = run(async () => {
+    const newLimit = limit.trim() ? Number(limit) : null
+    if (newLimit !== (company.employee_limit ?? null)) await setEmployeeLimit(company.id, newLimit)
     await setSubscription({
       companyId: company.id,
       plan,
@@ -756,6 +775,7 @@ function PlanForm({ company, onDone }: { company: PlatformCompany; onDone: () =>
       <Field label="Plan">
         <Select value={plan} options={PLANS} onValueChange={(v) => setPlan(v as SubscriptionPlan)} />
       </Field>
+      <LimitField value={limit} onChange={setLimit} />
       <Submit busy={busy} error={error}>
         Guardar
       </Submit>

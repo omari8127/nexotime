@@ -89,6 +89,9 @@ export function EmployeesPage() {
   const currentUser = useDataStore((s) => s.currentUser)
   const regenerate = useDataStore((s) => s.regenerateCredentials)
   const isLive = useDataStore((s) => s.mode === 'live')
+  // How many of the places they paid for are taken (everyone, not only what this user sees).
+  const limit = useDataStore((s) => s.company.employeeLimit)
+  const taken = useDataStore((s) => s.employees.filter((e) => e.status === 'active').length)
   const [legacyOpen, setLegacyOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   // QR codes from before the random format are guessable ("NXT:EMP-001"): offer to replace them.
@@ -179,7 +182,11 @@ export function EmployeesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Empleados"
-        description="Gestiona la información y asistencia de tu equipo."
+        description={
+          limit
+            ? `${taken} de ${limit} empleados activos de tu plan.${taken >= limit ? ' Ya no quedan lugares.' : ''}`
+            : 'Gestiona la información y asistencia de tu equipo.'
+        }
         actions={
           <>
             <Button variant="secondary" onClick={handlePrintBadges}>
@@ -388,7 +395,12 @@ export function EmployeesPage() {
                           <DropdownItem
                             destructive={e.status === 'active'}
                             onSelect={() => {
-                              toggleStatus(e.id, currentUser)
+                              try {
+                                toggleStatus(e.id, currentUser)
+                              } catch (err) {
+                                toast.error('No se pudo cambiar', err instanceof Error ? err.message : undefined)
+                                return
+                              }
                               toast.success(
                                 e.status === 'active' ? 'Empleado desactivado' : 'Empleado reactivado',
                                 e.fullName,

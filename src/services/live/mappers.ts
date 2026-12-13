@@ -42,6 +42,7 @@ export function companyFromRow(row: Record<string, unknown>): Company {
     // Absent until migration 008 is run: the panel then shows how to switch the portal on.
     portalCode: (row.portal_code as string | null) ?? undefined,
     portalEnabled: typeof row.portal_enabled === 'boolean' ? row.portal_enabled : undefined,
+    employeeLimit: typeof row.employee_limit === 'number' ? row.employee_limit : null,
   }
 }
 

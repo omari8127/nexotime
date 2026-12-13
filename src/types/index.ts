@@ -36,6 +36,8 @@ export interface Company {
   /** Portal del empleado (número + PIN desde su celular). Absent until migration 008 is run. */
   portalCode?: string
   portalEnabled?: boolean
+  /** Active employees the company paid for; only the platform owner sets it. Empty: no limit (migration 027). */
+  employeeLimit?: number | null
 }
 
 /** Same plan names as license-server/src/plans.js, kept during the migration off licenses. */

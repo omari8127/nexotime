@@ -21,6 +21,7 @@ import { useScopedData } from '@/hooks/useScopedData'
 import { useToday } from '@/hooks/useToday'
 import { generateBarcodeValue, generateQrValue, takenBarcodes } from '@/lib/credentials'
 import { pinProblem } from '@/lib/pin'
+import { freeSlots, limitMessage } from '@/lib/employeeLimit'
 import { normalizeRfc } from '@/lib/importNormalize'
 import { faceSampleState } from '@/lib/face'
 import { SelectWithCustom } from '@/components/shared/SelectWithCustom'
@@ -55,6 +56,9 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
   // A new company may not have them yet, and an employee needs both.
   const noBranch = allBranches.length === 0
   const noSchedule = schedules.length === 0
+  // The places the company paid for: only a new or reactivated employee takes one.
+  const limit = useDataStore((s) => s.company.employeeLimit)
+  const full = !!limit && freeSlots(limit, employees) === 0 && employee?.status !== 'active'
   const goCreate = (to: string) => {
     onOpenChange(false)
     navigate(to)
@@ -212,6 +216,10 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
         : undefined,
     }
 
+    if (full && payload.status === 'active') {
+      toast.error('Ya no hay lugares en tu plan', limitMessage(limit!))
+      return
+    }
     if (employee) {
       updateEmployee(employee.id, payload, currentUser)
       toast.success('Empleado actualizado', `${payload.firstName} ${payload.lastNamePaternal}`)
@@ -237,6 +245,11 @@ export function EmployeeFormDialog({ open, onOpenChange, employee, onSaved }: Pr
         </DialogHeader>
 
         <div className="space-y-4">
+          {full && !employee ? (
+            <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm font-semibold text-destructive">
+              {limitMessage(limit!)} También puedes desactivar a alguien que ya no trabaje contigo.
+            </p>
+          ) : null}
           {noBranch || noSchedule ? (
             <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
               <p className="text-sm font-semibold text-destructive">Antes de registrar empleados te falta:</p>

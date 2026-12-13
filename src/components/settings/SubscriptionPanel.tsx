@@ -35,6 +35,8 @@ export function SubscriptionPanel() {
   const { can } = usePermissions()
   const [refreshing, setRefreshing] = useState(false)
   const sub = company.subscription
+  const limit = useDataStore((s) => s.company.employeeLimit)
+  const taken = useDataStore((s) => s.employees.filter((e) => e.status === 'active').length)
   const status = STATUS_BADGE[sub.status]
 
   const refresh = async () => {
@@ -73,6 +75,14 @@ export function SubscriptionPanel() {
               <dt className="text-muted-foreground">Plan</dt>
               <dd className="font-medium">{PLAN_LABEL[sub.plan]}</dd>
             </div>
+            {limit ? (
+              <div className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm">
+                <dt className="text-muted-foreground">Empleados activos</dt>
+                <dd className="font-medium">
+                  {taken} de {limit}
+                </dd>
+              </div>
+            ) : null}
             {sub.status === 'trialing' ? (
               <div className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm">
                 <dt className="text-muted-foreground">La prueba termina</dt>

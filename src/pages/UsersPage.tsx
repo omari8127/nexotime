@@ -146,7 +146,7 @@ export function UsersPage() {
                           Entrar como
                         </button>
                       ) : null}
-                      {canManage ? (
+                      {canManage && (u.role !== 'owner' || currentUser.role === 'owner') ? (
                         <Button
                           variant="ghost"
                           size="icon"
