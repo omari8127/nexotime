@@ -126,20 +126,22 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
-        <button
-          type="button"
-          onClick={() => {
-            navigate('/clock')
-            onNavigate?.()
-          }}
-          className={cn(
-            'mb-2 flex w-full items-center gap-3 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-            collapsed && 'justify-center px-0',
-          )}
-        >
-          <MonitorCheck className="h-[18px] w-[18px] shrink-0" />
-          {!collapsed && <span>Abrir reloj checador</span>}
-        </button>
+        {currentUser.role !== 'employee' ? (
+          <button
+            type="button"
+            onClick={() => {
+              navigate('/clock')
+              onNavigate?.()
+            }}
+            className={cn(
+              'mb-2 flex w-full items-center gap-3 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+              collapsed && 'justify-center px-0',
+            )}
+          >
+            <MonitorCheck className="h-[18px] w-[18px] shrink-0" />
+            {!collapsed && <span>Abrir reloj checador</span>}
+          </button>
+        ) : null}
 
         {currentUser.role !== 'kiosk' ? <SupportLink collapsed={collapsed} onNavigate={onNavigate} /> : null}
 

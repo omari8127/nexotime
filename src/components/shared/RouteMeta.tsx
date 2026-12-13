@@ -99,10 +99,12 @@ function head<K extends keyof HTMLElementTagNameMap>(tag: K, attr: string, key: 
  * read the static tags in index.html instead, which describe the site as a whole.
  */
 export function RouteMeta() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
 
   useEffect(() => {
-    const m = metaFor(pathname)
+    // The same address serves two people: the clock's set-up and the employee's own sign-in.
+    const employeeSignIn = pathname === '/activar' && !/[?&]modo=reloj(&|$)/.test(search)
+    const m = employeeSignIn ? { ...metaFor(pathname), title: `Mi asistencia · ${SITE_NAME}` } : metaFor(pathname)
     const url = `${__SITE_URL__}${pathname === '/' ? '' : pathname}`
     document.title = m.title
     head('meta', 'name', 'description').setAttribute('content', m.description)
@@ -112,7 +114,7 @@ export function RouteMeta() {
     head('meta', 'property', 'og:url').setAttribute('content', url)
     if (m.index) head('link', 'rel', 'canonical').setAttribute('href', url)
     else document.head.querySelector('link[rel="canonical"]')?.remove()
-  }, [pathname])
+  }, [pathname, search])
 
   return null
 }

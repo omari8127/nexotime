@@ -8,6 +8,7 @@ import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { friendlyAuthError } from '@/lib/passwordReset'
+import { rfcMatches } from '@/lib/companyAccess'
 import { clearSnapshot, saveSnapshot } from '@/services/live/snapshot'
 import type { CompanyVersion } from '@/lib/clockRefresh'
 import type {
@@ -118,7 +119,7 @@ export async function signUpCompany(input: {
   return cacheBundle(await fetchLiveBundle(companyId as string))
 }
 
-export async function signIn(email: string, password: string): Promise<LiveBundle> {
+export async function signIn(email: string, password: string, rfc: string): Promise<LiveBundle> {
   const db = client()
   const { data, error } = await db.auth.signInWithPassword({ email, password })
   if (error) throw new Error(error.message)
@@ -129,6 +130,13 @@ export async function signIn(email: string, password: string): Promise<LiveBundl
   if (profileRow.active === false) {
     await db.auth.signOut()
     throw new Error('Tu acceso está desactivado. Pregunta a quien administra la cuenta de tu empresa.')
+  }
+  // The RFC says which company the person means to enter; the password is what protects the account.
+  const company = check(await db.from('companies').select('rfc').eq('id', profileRow.company_id).single())
+  if (!rfcMatches(company?.rfc as string | null, rfc)) {
+    // Only this device: a typo on one tablet must not close the session of the others.
+    await db.auth.signOut({ scope: 'local' })
+    throw new Error('Ese RFC no corresponde a tu cuenta. Revísalo o pregúntale a tu proveedor.')
   }
   await db
     .from('profiles')

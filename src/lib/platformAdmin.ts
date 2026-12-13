@@ -102,10 +102,11 @@ export function temporaryPassword(length = 12): string {
 }
 
 /** The message to send the client with their access. */
-export function welcomeMessage(site: string, email: string, password: string): string {
+export function welcomeMessage(site: string, rfc: string, email: string, password: string): string {
   return [
     'Su cuenta de NEXOTIME está lista.',
     `Entre en: ${site}/login`,
+    `RFC de su empresa: ${rfc}`,
     `Correo: ${email}`,
     `Contraseña temporal: ${password}`,
     `Después de entrar, cámbiela en: ${site}/nueva-contrasena`,

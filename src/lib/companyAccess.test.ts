@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { companyAccessId, normalizeRfc, portalLink, rfcProblem } from '@/lib/companyAccess'
+import { companyAccessId, normalizeRfc, portalLink, rfcMatches, rfcProblem } from '@/lib/companyAccess'
 
 describe('RFC de la empresa', () => {
   it('acepta empresas (12) y personas físicas (13), con espacios o guiones', () => {
@@ -28,5 +28,20 @@ describe('link para el empleado', () => {
   })
   it('sin número, solo la empresa', () => {
     expect(portalLink('https://x.mx', company)).toBe('https://x.mx/activar?modo=empleado&empresa=ABC010203XY9')
+  })
+})
+
+describe('RFC en el acceso de la empresa', () => {
+  it('acepta el RFC guardado, con espacios, guiones o minúsculas', () => {
+    expect(rfcMatches('ABC010203XY9', ' abc-010203 xy9 ')).toBe(true)
+  })
+
+  it('rechaza otro RFC', () => {
+    expect(rfcMatches('ABC010203XY9', 'XYZ010203AB1')).toBe(false)
+  })
+
+  it('una empresa que aún no guardó su RFC no se queda fuera', () => {
+    expect(rfcMatches(null, 'ABC010203XY9')).toBe(true)
+    expect(rfcMatches('', 'ABC010203XY9')).toBe(true)
   })
 })

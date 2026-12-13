@@ -586,7 +586,7 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
     if (!result.rfcSaved) {
       toast.error('El RFC no se guardó', 'Ejecute en Supabase la migración 024; la empresa puede capturarlo en Configuración.')
     }
-    setCreated(welcomeMessage(window.location.origin, email.trim().toLowerCase(), result.password))
+    setCreated(welcomeMessage(window.location.origin, normalizeRfc(rfc), email.trim().toLowerCase(), result.password))
   })
 
   if (created) {

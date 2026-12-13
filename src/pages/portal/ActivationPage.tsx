@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, KeyRound, Loader2, MonitorSmartphone, Smartphone } from 'lucide-react'
 import { AuthShell } from '@/pages/auth/AuthShell'
@@ -40,6 +40,10 @@ const MODES: Array<{ value: Mode; icon: typeof Smartphone; title: string; text: 
 export function ActivationPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  // "Reloj checador" is chosen on purpose (from the welcome page or the account menu). Everyone else is an
+  // employee on their way in: they see only their own form, with no door to the clock or the panel.
+  const forClock = params.get('modo') === 'reloj'
+  const fromWelcome = !!(useLocation().state as { fromWelcome?: boolean } | null)?.fromWelcome
   const signedIn = useAuthStore((s) => s.status === 'authenticated')
   const remembered = readRememberedAccess()
   const liveStaff = useDataStore((s) => s.mode === 'live' && isStaffRole(s.currentUser.role))
@@ -50,7 +54,8 @@ export function ActivationPage() {
   }, [signedIn, liveStaff])
   const sample = demoPortalAccess()
 
-  const [mode, setMode] = useState<Mode>(params.get('modo') === 'reloj' ? 'kiosk' : 'employee')
+  const [picked, setMode] = useState<Mode>(forClock ? 'kiosk' : 'employee')
+  const mode: Mode = forClock ? picked : 'employee'
   const [code, setCode] = useState((params.get('empresa') ?? remembered.code ?? '').toUpperCase())
   // A personal link brings the number too, so only the PIN is left to type.
   const [number, setNumber] = useState(params.get('numero') ?? remembered.number)
@@ -99,18 +104,22 @@ export function ActivationPage() {
 
   return (
     <AuthShell
-      title="Activar este equipo"
-      description="Elige cómo se va a usar NEXOTIME aquí."
+      bare={!forClock && !fromWelcome && !(signedIn && liveStaff)}
+      title={forClock ? 'Activar este equipo' : 'Mi asistencia'}
+      description={forClock ? 'Elige cómo se va a usar NEXOTIME aquí.' : 'Entra para registrar tu entrada y salida y pedir vacaciones.'}
       footer={
-        <>
-          ¿Administras la empresa?{' '}
-          <Link to="/login" className="font-semibold text-sky-700 hover:underline">
-            Entra al portal de administración
-          </Link>
-        </>
+        forClock ? (
+          <>
+            ¿Administras la empresa?{' '}
+            <Link to="/login" className="font-semibold text-sky-700 hover:underline">
+              Entra al portal de administración
+            </Link>
+          </>
+        ) : undefined
       }
     >
       {mode === 'employee' && personalDevice ? <InstallAppBanner audience="employee" floating /> : null}
+      {forClock ? (
       <div role="radiogroup" aria-label="Modo de operación" className="grid gap-2.5 sm:grid-cols-2">
         {MODES.map((m) => {
           const active = mode === m.value
@@ -153,6 +162,7 @@ export function ActivationPage() {
           )
         })}
       </div>
+      ) : null}
 
       <AnimatePresence mode="wait" initial={false}>
         {mode === 'employee' ? (
@@ -163,7 +173,7 @@ export function ActivationPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-5 space-y-4"
+            className={cn('space-y-4', forClock && 'mt-5')}
           >
             <div className="space-y-1.5">
               <Label>RFC de la empresa</Label>

@@ -49,7 +49,10 @@ export function PublicPage({
   backLabel = 'Volver',
   mainClassName,
   actions,
+  bare = false,
 }: {
+  /** Employee screens: no way to the panel or the clock (no home link, no "Volver", no account menu). */
+  bare?: boolean
   children: ReactNode
   back?: string
   backLabel?: string
@@ -65,14 +68,18 @@ export function PublicPage({
     >
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <Link
-            to="/bienvenida"
-            aria-label="NEXOTIME, inicio"
-            className="rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200"
-          >
+          {bare ? (
             <Wordmark />
-          </Link>
-          <div className="flex items-center gap-2">
+          ) : (
+            <Link
+              to="/bienvenida"
+              aria-label="NEXOTIME, inicio"
+              className="rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200"
+            >
+              <Wordmark />
+            </Link>
+          )}
+          <div className={cn('flex items-center gap-2', bare && 'hidden')}>
             {actions}
             {signedIn ? <AccountMenu className="hidden sm:block" /> : null}
             <Link

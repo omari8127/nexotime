@@ -69,11 +69,13 @@ export function AccountMenu({ className }: { className?: string }) {
             {home === '/' ? 'Ir al panel de administración' : 'Ir a mi asistencia'}
           </DropdownItem>
         ) : null}
-        <DropdownItem onSelect={() => navigate('/activar?modo=reloj')}>
-          <MonitorSmartphone />
-          Abrir el reloj checador
-        </DropdownItem>
-        <DropdownItem onSelect={() => navigate('/activar?modo=empleado')}>
+        {user.role !== 'employee' ? (
+          <DropdownItem onSelect={() => navigate('/activar?modo=reloj')}>
+            <MonitorSmartphone />
+            Abrir el reloj checador
+          </DropdownItem>
+        ) : null}
+        <DropdownItem onSelect={() => navigate('/activar?modo=empleado', { state: { fromWelcome: true } })}>
           <Smartphone />
           Portal del empleado
         </DropdownItem>

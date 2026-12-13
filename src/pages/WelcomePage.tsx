@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowRight,
@@ -247,6 +247,9 @@ export function WelcomePage() {
           transition: { duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
         }
 
+  // An employee's account has a single screen: none of the panel or clock entrances are theirs.
+  if (signedIn && role === 'employee') return <Navigate to="/mi-asistencia" replace />
+
   return (
     <div className="min-h-dvh overflow-x-clip bg-white font-sans text-slate-900 antialiased">
       {/* --- Barra superior ---------------------------------------------------- */}
@@ -260,6 +263,7 @@ export function WelcomePage() {
               <Link
                 key={p.to}
                 to={portalLink(p.to)}
+                state={{ fromWelcome: true }}
                 className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 text-[12.5px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:px-3 sm:text-[13px]"
               >
                 <p.icon className="h-4 w-4" />
@@ -556,6 +560,7 @@ export function WelcomePage() {
               <li key={p.to}>
                 <Link
                   to={p.to}
+                  state={{ fromWelcome: true }}
                   className="group flex items-center gap-4 py-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition-colors group-hover:bg-slate-900 group-hover:text-white">

@@ -86,6 +86,7 @@ export function PersonalLinkPage() {
 
   return (
     <AuthShell
+      bare={!(signedIn && liveStaff)}
       title={found ? `Hola, ${found.name}` : 'Mi asistencia'}
       description={found ? `Portal de empleados de ${found.company}.` : 'Portal de empleados.'}
       footer={

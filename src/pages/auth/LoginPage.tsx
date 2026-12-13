@@ -6,11 +6,22 @@ import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
+import { normalizeRfc } from '@/lib/companyAccess'
 import { leaveSharedMode, setDeviceUse } from '@/lib/deviceUse'
 import { signIn } from '@/services/live/liveApi'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/components/ui/toast'
+
+/** Remembered on this device so it is typed only the first time. The RFC is public information. */
+const RFC_KEY = 'nexotime.login.rfc'
+const lastRfc = () => {
+  try {
+    return localStorage.getItem(RFC_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -24,6 +35,7 @@ export function LoginPage() {
   const hydrateLive = useDataStore((s) => s.hydrateLive)
   const setAuthStatus = useAuthStore((s) => s.setStatus)
 
+  const [rfc, setRfc] = useState(lastRfc)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -32,13 +44,18 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!email.trim() || !password) {
-      setError('Ingresa tu correo y contraseña.')
+    if (!normalizeRfc(rfc) || !email.trim() || !password) {
+      setError('Ingresa el RFC de tu empresa, tu correo y tu contraseña.')
       return
     }
     setLoading(true)
     try {
-      const bundle = await signIn(email.trim(), password)
+      const bundle = await signIn(email.trim(), password, rfc)
+      try {
+        localStorage.setItem(RFC_KEY, normalizeRfc(rfc))
+      } catch {
+        // Private browsing: it is simply typed again next time.
+      }
       hydrateLive(bundle)
       setAuthStatus('authenticated')
       toast.success('Bienvenido de nuevo', bundle.company.name)
@@ -84,6 +101,19 @@ export function LoginPage() {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>RFC de la empresa</Label>
+            <Input
+              value={rfc}
+              onChange={(e) => setRfc(e.target.value.toUpperCase())}
+              autoCapitalize="characters"
+              autoComplete="organization"
+              spellCheck={false}
+              maxLength={16}
+              placeholder="Ej. ABC010203XY9"
+              className="font-mono tracking-widest"
+            />
+          </div>
           <div className="space-y-1.5">
             <Label>Correo electrónico</Label>
             <Input

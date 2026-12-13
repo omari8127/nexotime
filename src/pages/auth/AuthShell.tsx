@@ -12,14 +12,16 @@ export function AuthShell({
   description,
   children,
   footer,
+  bare,
 }: {
+  bare?: boolean
   title: string
   description: string
   children: ReactNode
   footer?: ReactNode
 }) {
   return (
-    <PublicPage mainClassName={cn('flex items-start justify-center px-5 py-10 sm:items-center sm:py-16', PUBLIC_BACKDROP)}>
+    <PublicPage bare={bare} mainClassName={cn('flex items-start justify-center px-5 py-10 sm:items-center sm:py-16', PUBLIC_BACKDROP)}>
       <motion.div
         initial={{ y: 10, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
