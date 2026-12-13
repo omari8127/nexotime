@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Building2, CreditCard, Loader2, LogOut, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
+import { Building2, CreditCard, KeyRound, Loader2, LogOut, Plus, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -39,6 +39,7 @@ import {
   deleteCompany,
   listCompanies,
   registerPayment,
+  setOwnerPassword,
   setSubscription,
   supportThreads,
   type AdminSession,
@@ -253,6 +254,7 @@ type Open =
   | { kind: 'new' }
   | { kind: 'payment' | 'plan'; company: PlatformCompany }
   | { kind: 'delete'; companies: PlatformCompany[] }
+  | { kind: 'password'; company: PlatformCompany }
   | null
 
 function Panel({
@@ -444,12 +446,15 @@ function Panel({
                           {c.owner_name ?? 'Sin responsable'} · {c.owner_email ?? 'sin correo'}
                         </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <Button size="sm" onClick={() => setOpen({ kind: 'payment', company: c })}>
                           <CreditCard className="h-4 w-4" /> Registrar pago
                         </Button>
                         <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'plan', company: c })}>
                           <Settings2 className="h-4 w-4" /> Cambiar
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => setOpen({ kind: 'password', company: c })}>
+                          <KeyRound className="h-4 w-4" /> Contraseña
                         </Button>
                         <Button size="sm" variant="ghost" aria-label={`Eliminar ${c.name}`} onClick={() => setOpen({ kind: 'delete', companies: [c] })}>
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -485,6 +490,9 @@ function Panel({
       </Dialog>
       <Dialog open={open?.kind === 'plan'} onOpenChange={close}>
         <DialogContent>{open?.kind === 'plan' ? <PlanForm company={open.company} onDone={done} /> : null}</DialogContent>
+      </Dialog>
+      <Dialog open={open?.kind === 'password'} onOpenChange={close}>
+        <DialogContent>{open?.kind === 'password' ? <PasswordForm company={open.company} onClose={close} /> : null}</DialogContent>
       </Dialog>
     </div>
   )
@@ -589,31 +597,7 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
     setCreated(welcomeMessage(window.location.origin, normalizeRfc(rfc), email.trim().toLowerCase(), result.password))
   })
 
-  if (created) {
-    return (
-      <div className="space-y-4">
-        <DialogHeader>
-          <DialogTitle>Empresa dada de alta</DialogTitle>
-          <DialogDescription>Copie estos datos y envíelos al cliente. La contraseña no se vuelve a mostrar.</DialogDescription>
-        </DialogHeader>
-        <pre className="whitespace-pre-wrap break-all rounded-lg bg-secondary p-3 text-sm">{created}</pre>
-        <DialogFooter>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              navigator.clipboard.writeText(created).then(
-                () => toast.success('Copiado', 'Péguelo en WhatsApp o en un correo.'),
-                () => toast.error('No se pudo copiar', 'Seleccione el texto y cópielo.'),
-              )
-            }}
-          >
-            Copiar
-          </Button>
-          <Button onClick={onClose}>Listo</Button>
-        </DialogFooter>
-      </div>
-    )
-  }
+  if (created) return <AccessMessage title="Empresa dada de alta" message={created} onClose={onClose} />
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -663,6 +647,63 @@ function NewCompanyForm({ onClose }: { onClose: () => void }) {
       </Field>
       <Submit busy={busy} error={error}>
         Dar de alta
+      </Submit>
+    </form>
+  )
+}
+
+/** What to send the client, ready to copy. The password is only shown here. */
+function AccessMessage({ title, message, onClose }: { title: string; message: string; onClose: () => void }) {
+  return (
+    <div className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>Copie estos datos y envíelos al cliente. La contraseña no se vuelve a mostrar.</DialogDescription>
+      </DialogHeader>
+      <pre className="whitespace-pre-wrap break-all rounded-lg bg-secondary p-3 text-sm">{message}</pre>
+      <DialogFooter>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            navigator.clipboard.writeText(message).then(
+              () => toast.success('Copiado', 'Péguelo en WhatsApp o en un correo.'),
+              () => toast.error('No se pudo copiar', 'Seleccione el texto y cópielo.'),
+            )
+          }}
+        >
+          Copiar
+        </Button>
+        <Button onClick={onClose}>Listo</Button>
+      </DialogFooter>
+    </div>
+  )
+}
+
+function PasswordForm({ company, onClose }: { company: PlatformCompany; onClose: () => void }) {
+  const [password, setPassword] = useState(() => temporaryPassword())
+  const [message, setMessage] = useState('')
+  const { busy, error, run } = useAction()
+
+  const submit = run(async () => {
+    const access = await setOwnerPassword(company.id, password)
+    setMessage(welcomeMessage(window.location.origin, normalizeRfc(access.rfc ?? ''), access.email, password))
+  })
+
+  if (message) return <AccessMessage title="Contraseña cambiada" message={message} onClose={onClose} />
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <DialogHeader>
+        <DialogTitle>Contraseña nueva</DialogTitle>
+        <DialogDescription>
+          {company.name} · {company.owner_email ?? 'sin correo'}. La contraseña anterior deja de servir.
+        </DialogDescription>
+      </DialogHeader>
+      <Field label="Contraseña nueva" hint="Mínimo 8 caracteres. Puede dejar la sugerida.">
+        <Input required minLength={8} maxLength={72} autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Field>
+      <Submit busy={busy} error={error}>
+        Cambiar contraseña
       </Submit>
     </form>
   )

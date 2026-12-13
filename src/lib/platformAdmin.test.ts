@@ -6,6 +6,7 @@ import {
   deleteConfirmed,
   splitForDelete,
   temporaryPassword,
+  welcomeMessage,
   type PlatformCompany,
 } from '@/lib/platformAdmin'
 import { evaluateSubscription } from '@/lib/subscription'
@@ -74,5 +75,18 @@ describe('contraseña temporal', () => {
     const a = temporaryPassword()
     expect(a).toMatch(/^[A-HJKMNP-Za-hjkmnp-z2-9]{12}$/)
     expect(temporaryPassword()).not.toBe(a)
+  })
+})
+
+describe('mensaje de acceso para el cliente', () => {
+  it('dice el correo, el RFC y la contraseña', () => {
+    const text = welcomeMessage('https://x.mx', 'ABC010203XY9', 'ana@x.mx', 'Clave1234')
+    expect(text).toContain('Correo: ana@x.mx')
+    expect(text).toContain('RFC de su empresa: ABC010203XY9')
+    expect(text).toContain('Contraseña temporal: Clave1234')
+  })
+
+  it('sin RFC guardado no deja el renglón vacío', () => {
+    expect(welcomeMessage('https://x.mx', '', 'ana@x.mx', 'Clave1234')).not.toContain('RFC')
   })
 })

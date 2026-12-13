@@ -202,6 +202,10 @@ export async function createCompany(input: NewCompany): Promise<{ password: stri
 export const setEmployeeLimit = (companyId: string, limit: number | null) =>
   call<null>('platform_set_employee_limit', { p_company_id: companyId, p_limit: limit })
 
+/** A new password for a company's owner (migration 030). Returns how they sign in, to pass it on. */
+export const setOwnerPassword = (companyId: string, password: string) =>
+  call<{ email: string; rfc: string | null }>('platform_set_owner_password', { p_company_id: companyId, p_password: password })
+
 export const registerPayment = (input: {
   companyId: string
   amount: number
