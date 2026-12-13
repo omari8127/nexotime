@@ -28,6 +28,7 @@ Ejecuta en el **SQL Editor** de tu proyecto de Supabase, en este orden y una sol
 26. `migrations/026_links_secretos.sql` — **link secreto por empleado** (`/e/…`): no muestra RFC ni número, solo pide el PIN, y se puede cambiar (anula el anterior). Sin ella, «Copiar link» sigue dando el link con RFC y número.
 27. `migrations/027_limite_empleados_y_seguridad.sql` — **máximo de empleados por empresa** (lo pone el dueño de la plataforma; la base rechaza el alta que se pase) y refuerzos: el propietario no lo puede desactivar un administrador, tope de intentos al portal por conexión y funciones del panel cerradas sin sesión.
 28. `migrations/028_mas_refuerzos_de_seguridad.sql` — la cuenta de empleado del panel solo agrega checadas del reloj, un supervisor no puede aprobarse su propia incidencia, la auditoría toma el nombre de la sesión y un empleado no puede quedar en sucursal u horario de otra empresa.
+29. `migrations/029_entrar_con_rfc.sql` — el propietario puede entrar escribiendo el RFC de la empresa en lugar del correo; la base solo entrega el correo a quien sabe la contraseña, con tope de intentos.
 
 Las migraciones se pueden volver a correr sin dañar nada.
 

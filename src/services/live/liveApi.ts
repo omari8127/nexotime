@@ -8,7 +8,6 @@ import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { friendlyAuthError } from '@/lib/passwordReset'
-import { rfcMatches } from '@/lib/companyAccess'
 import { clearSnapshot, saveSnapshot } from '@/services/live/snapshot'
 import type { CompanyVersion } from '@/lib/clockRefresh'
 import type {
@@ -119,10 +118,23 @@ export async function signUpCompany(input: {
   return cacheBundle(await fetchLiveBundle(companyId as string))
 }
 
-export async function signIn(email: string, password: string, rfc: string): Promise<LiveBundle> {
+/** The owner may type the company's RFC instead: the database gives the e-mail only to whoever knows the password. */
+async function ownerEmailFor(rfc: string, password: string): Promise<string> {
+  const { data, error } = await client().rpc('company_login_email', { p_rfc: rfc, p_password: password })
+  // PGRST202: the database does not have migration 029 yet.
+  if (error) throw new Error(error.code === 'PGRST202' ? 'Por ahora entra con tu correo electrónico.' : friendlyAuthError(error.message))
+  const answer = data as { ok: boolean; email?: string; error?: string }
+  if (!answer.ok || !answer.email) throw new Error(answer.error ?? 'RFC o contraseña incorrectos.')
+  return answer.email
+}
+
+export async function signIn(identifier: string, password: string): Promise<LiveBundle> {
   const db = client()
+  const email = identifier.includes('@') ? identifier.trim() : await ownerEmailFor(identifier, password)
   const { data, error } = await db.auth.signInWithPassword({ email, password })
-  if (error) throw new Error(error.message)
+  if (error) {
+    throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : friendlyAuthError(error.message))
+  }
 
   const profileRow = check(
     await db.from('profiles').select('*').eq('id', data.user.id).single(),
@@ -130,13 +142,6 @@ export async function signIn(email: string, password: string, rfc: string): Prom
   if (profileRow.active === false) {
     await db.auth.signOut()
     throw new Error('Tu acceso está desactivado. Pregunta a quien administra la cuenta de tu empresa.')
-  }
-  // The RFC says which company the person means to enter; the password is what protects the account.
-  const company = check(await db.from('companies').select('rfc').eq('id', profileRow.company_id).single())
-  if (!rfcMatches(company?.rfc as string | null, rfc)) {
-    // Only this device: a typo on one tablet must not close the session of the others.
-    await db.auth.signOut({ scope: 'local' })
-    throw new Error('Ese RFC no corresponde a tu cuenta. Revísalo o pregúntale a tu proveedor.')
   }
   await db
     .from('profiles')

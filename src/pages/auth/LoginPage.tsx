@@ -35,8 +35,8 @@ export function LoginPage() {
   const hydrateLive = useDataStore((s) => s.hydrateLive)
   const setAuthStatus = useAuthStore((s) => s.setStatus)
 
-  const [rfc, setRfc] = useState(lastRfc)
-  const [email, setEmail] = useState('')
+  // E-mail or the company's RFC, in one box.
+  const [user, setUser] = useState(lastRfc)
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -44,15 +44,18 @@ export function LoginPage() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!normalizeRfc(rfc) || !email.trim() || !password) {
-      setError('Ingresa el RFC de tu empresa, tu correo y tu contraseña.')
+    if (!user.trim() || !password) {
+      setError('Ingresa tu correo o el RFC de tu empresa, y tu contraseña.')
       return
     }
     setLoading(true)
     try {
-      const bundle = await signIn(email.trim(), password, rfc)
+      const byRfc = !user.includes('@')
+      const bundle = await signIn(byRfc ? normalizeRfc(user) : user.trim(), password)
       try {
-        localStorage.setItem(RFC_KEY, normalizeRfc(rfc))
+        // Only the RFC is remembered (it is public): an e-mail stays out of a shared computer.
+        if (byRfc) localStorage.setItem(RFC_KEY, normalizeRfc(user))
+        else localStorage.removeItem(RFC_KEY)
       } catch {
         // Private browsing: it is simply typed again next time.
       }
@@ -102,27 +105,16 @@ export function LoginPage() {
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>RFC de la empresa</Label>
+            <Label>Correo electrónico o RFC de la empresa</Label>
             <Input
-              value={rfc}
-              onChange={(e) => setRfc(e.target.value.toUpperCase())}
-              autoCapitalize="characters"
-              autoComplete="organization"
+              autoComplete="username"
+              autoCapitalize="none"
               spellCheck={false}
-              maxLength={16}
-              placeholder="Ej. ABC010203XY9"
-              className="font-mono tracking-widest"
+              value={user}
+              onChange={(e) => setUser(e.target.value)}
+              placeholder="tu@empresa.com o ABC010203XY9"
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Correo electrónico</Label>
-            <Input
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@empresa.com"
-            />
+            <p className="text-xs text-slate-500">Con el RFC entra la cuenta del propietario; los demás usan su correo.</p>
           </div>
           <div className="space-y-1.5">
             <div className="flex items-baseline justify-between">

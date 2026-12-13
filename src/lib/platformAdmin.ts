@@ -106,8 +106,8 @@ export function welcomeMessage(site: string, rfc: string, email: string, passwor
   return [
     'Su cuenta de NEXOTIME está lista.',
     `Entre en: ${site}/login`,
-    `RFC de su empresa: ${rfc}`,
     `Correo: ${email}`,
+    `O con el RFC de su empresa: ${rfc}`,
     `Contraseña temporal: ${password}`,
     `Después de entrar, cámbiela en: ${site}/nueva-contrasena`,
   ].join('\n')

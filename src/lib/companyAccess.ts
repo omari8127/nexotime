@@ -17,12 +17,6 @@ export function rfcProblem(value: string): string | null {
   return null
 }
 
-/** The RFC typed at the company sign-in. A company with none saved yet is not locked out. */
-export function rfcMatches(companyRfc: string | null | undefined, typed: string): boolean {
-  const saved = normalizeRfc(companyRfc ?? '')
-  return !saved || saved === normalizeRfc(typed)
-}
-
 export function companyAccessId(company: Pick<Company, 'rfc' | 'portalCode'>): string {
   return normalizeRfc(company.rfc ?? '') || (company.portalCode ?? '')
 }
