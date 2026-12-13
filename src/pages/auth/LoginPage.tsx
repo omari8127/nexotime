@@ -1,7 +1,7 @@
 import { PUBLIC_SIGNUP } from '@/data/signup'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Loader2, TriangleAlert } from 'lucide-react'
+import { Loader2, TriangleAlert, X } from 'lucide-react'
 import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
@@ -13,11 +13,12 @@ import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/components/ui/toast'
 
-/** Remembered on this device so it is typed only the first time. The RFC is public information. */
-const RFC_KEY = 'nexotime.login.rfc'
-const lastRfc = () => {
+/** Who signed in last on this device (e-mail or RFC, never the password), so it is typed only once. */
+const USER_KEY = 'nexotime.login.user'
+const lastUser = () => {
   try {
-    return localStorage.getItem(RFC_KEY) ?? ''
+    // The second key is where only the RFC used to be kept.
+    return localStorage.getItem(USER_KEY) ?? localStorage.getItem('nexotime.login.rfc') ?? ''
   } catch {
     return ''
   }
@@ -36,7 +37,13 @@ export function LoginPage() {
   const setAuthStatus = useAuthStore((s) => s.setStatus)
 
   // E-mail or the company's RFC, in one box.
-  const [user, setUser] = useState(lastRfc)
+  const [remembered] = useState(lastUser)
+  const [user, setUser] = useState(remembered)
+  const userField = useRef<HTMLInputElement>(null)
+  // The remembered one is selected when touched: typing another replaces it instead of sticking to it.
+  const selectRemembered = (input: HTMLInputElement) => {
+    if (remembered && input.value === remembered) input.select()
+  }
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -53,9 +60,7 @@ export function LoginPage() {
       const byRfc = !user.includes('@')
       const bundle = await signIn(byRfc ? normalizeRfc(user) : user.trim(), password)
       try {
-        // Only the RFC is remembered (it is public): an e-mail stays out of a shared computer.
-        if (byRfc) localStorage.setItem(RFC_KEY, normalizeRfc(user))
-        else localStorage.removeItem(RFC_KEY)
+        localStorage.setItem(USER_KEY, byRfc ? normalizeRfc(user) : user.trim())
       } catch {
         // Private browsing: it is simply typed again next time.
       }
@@ -106,14 +111,34 @@ export function LoginPage() {
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Correo electrónico o RFC de la empresa</Label>
-            <Input
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-              placeholder="tu@empresa.com o ABC010203XY9"
-            />
+            <div className="relative">
+              <Input
+                ref={userField}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+                onFocus={(e) => selectRemembered(e.currentTarget)}
+                onClick={(e) => selectRemembered(e.currentTarget)}
+                placeholder="tu@empresa.com o ABC010203XY9"
+                className="pr-9"
+              />
+              {user ? (
+                <button
+                  type="button"
+                  aria-label="Borrar para escribir otro usuario"
+                  onClick={() => {
+                    setUser('')
+                    setPassword('')
+                    userField.current?.focus()
+                  }}
+                  className="absolute right-1 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
             <p className="text-xs text-slate-500">Con el RFC entra la cuenta del propietario; los demás usan su correo.</p>
           </div>
           <div className="space-y-1.5">
