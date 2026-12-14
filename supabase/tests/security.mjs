@@ -148,6 +148,16 @@ check('al encenderla vuelve a exigirse', !r.ok && /foto/.test(r.error), JSON.str
 r = await as(U.kiosk, `select public.photo_switch_ready() as ok`)
 check('el programa detecta que la actualización está', r.rows[0]?.ok === true, JSON.stringify(r))
 
+console.log('\nCambio de correo (035)')
+const mailOf = async (u) => (await one(`select email from public.profiles where id=$1`, [u.id])).email
+// Supabase changes auth.users only after the links are opened; no one is signed in at that moment.
+await q(`update auth.users set email='nuevo@x.mx' where id=$1`, [U.owner.id])
+check('al cambiar el correo, el panel muestra el nuevo', (await mailOf(U.owner)) === 'nuevo@x.mx', await mailOf(U.owner))
+check('no toca el correo de las demás cuentas', (await mailOf(U.kiosk)) === 'u@x.mx' && (await mailOf(U.other)) === 'u@x.mx')
+r = await as(U.owner, `select public.email_change_ready() as ok`)
+check('el programa detecta que la actualización está', r.rows[0]?.ok === true, JSON.stringify(r))
+await refused('nadie puede llamar la función de sincronizar', U.owner, `select public.sync_profile_email()`)
+
 console.log('\nEmpresas aisladas entre sí')
 for (const t of ['employees', 'branches', 'schedules', 'attendance_records', 'attendance_photos', 'audit_log', 'profiles', 'payments', 'incidencias', 'devices', 'payroll_periods', 'correction_requests', 'record_history'])
   await refused('otra empresa no lee ' + t, U.other, `select * from public.${t} where company_id=$1 limit 1`, [A])

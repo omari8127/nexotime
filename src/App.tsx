@@ -24,6 +24,7 @@ import { WelcomePage } from '@/pages/WelcomePage'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { SignupPage } from '@/pages/auth/SignupPage'
 import { RecoverPasswordPage, ResetPasswordPage } from '@/pages/auth/RecoverPasswordPage'
+import { EmailConfirmedPage } from '@/pages/auth/EmailConfirmedPage'
 
 /** `lazy` for a module that exports the page under a name instead of as default. If a new
  *  deploy removed the file this open tab still asks for, reload once to pick up the new
@@ -71,6 +72,7 @@ const EmployeePortalLink = page(() => import('@/pages/portal/EmployeePortalPage'
 // The platform owner's own panel: it runs apart from the companies' program.
 const AdminDoor = lazy(() => import('@/pages/admin/AdminDoor').then((m) => ({ default: m.AdminDoor })))
 const SupportPage = page(() => import('@/pages/SupportPage'), 'SupportPage')
+const AccountPage = page(() => import('@/pages/AccountPage'), 'AccountPage')
 const NotFoundPage = page(() => import('@/pages/NotFoundPage'), 'NotFoundPage')
 const ClockPage = page(() => import('@/pages/clock/ClockPage'), 'ClockPage')
 const AvisoLegalPage = page(() => import('@/pages/legal/LegalPages'), 'AvisoLegalPage')
@@ -118,6 +120,7 @@ export function App() {
           <Route path="/signup" element={PUBLIC_SIGNUP ? <SignupPage /> : <Navigate to="/bienvenida" replace />} />
           <Route path="/recuperar" element={<RecoverPasswordPage />} />
           <Route path="/nueva-contrasena" element={<ResetPasswordPage />} />
+          <Route path="/correo-confirmado" element={<EmailConfirmedPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/activar" element={<ActivationPage />} />
           <Route path="/empleado" element={<EmployeePortalPage />} />
@@ -149,6 +152,7 @@ export function App() {
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={guard('dashboard.view', <DashboardPage />)} />
             <Route path="/soporte" element={<SupportPage />} />
+            <Route path="/cuenta" element={<AccountPage />} />
             <Route path="/mi-asistencia" element={guard('self.view', <MyAttendancePage />)} />
             <Route path="/empleados" element={guard('employees.view', <EmployeesPage />)} />
             <Route path="/empleados/:id" element={guard('employees.view', <EmployeeProfilePage />)} />

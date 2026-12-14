@@ -25,6 +25,7 @@ const PUBLIC: Record<string, Meta> = {
   '/login': { title: `Portal de administración · ${SITE_NAME}` },
   '/recuperar': { title: `Recuperar contraseña · ${SITE_NAME}` },
   '/nueva-contrasena': { title: `Nueva contraseña · ${SITE_NAME}` },
+  '/correo-confirmado': { title: `Cambio de correo · ${SITE_NAME}` },
   '/activar': {
     title: `Activar este equipo · ${SITE_NAME}`,
     description: 'Activa NEXOTIME en este equipo: como reloj checador para todos los empleados o como portal de un empleado.',
@@ -73,6 +74,7 @@ const PRIVATE_TITLES: [prefix: string, title: string][] = [
   ['/auditoria', 'Auditoría'],
   ['/configuracion', 'Configuración'],
   ['/soporte', 'Ayuda y soporte'],
+  ['/cuenta', 'Ajustes de cuenta'],
   ['/integraciones', 'Integraciones'],
 ]
 

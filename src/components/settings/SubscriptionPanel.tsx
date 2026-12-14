@@ -14,7 +14,7 @@ const dateTime = (iso: string) => new Date(iso).toLocaleString('es-MX', { dateSt
 const money = (amount: number, currency: string) =>
   new Intl.NumberFormat('es-MX', { style: 'currency', currency }).format(amount)
 
-const STATUS_BADGE: Record<SubscriptionStatus, { label: string; variant: 'success' | 'warning' | 'destructive' }> = {
+export const STATUS_BADGE: Record<SubscriptionStatus, { label: string; variant: 'success' | 'warning' | 'destructive' }> = {
   trialing: { label: 'En periodo de prueba', variant: 'warning' },
   active: { label: 'Al corriente', variant: 'success' },
   past_due: { label: 'Pago atrasado', variant: 'warning' },

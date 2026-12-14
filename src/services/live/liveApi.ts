@@ -10,6 +10,7 @@ import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabaseClient'
 import { friendlyAuthError } from '@/lib/passwordReset'
+import { EMAIL_LANDING_PATH, emailChangeError } from '@/lib/emailChange'
 import { clearSnapshot, saveSnapshot } from '@/services/live/snapshot'
 import type { CompanyVersion } from '@/lib/clockRefresh'
 import type {
@@ -173,6 +174,37 @@ export async function updateOwnPassword(password: string) {
   if (error) throw new Error(error.message)
   // A new password closes the account everywhere else: the way to cut off a device that was lost.
   await db.auth.signOut({ scope: 'others' }).catch(() => undefined)
+}
+
+/** False until migration 035 is run: before it the panel would keep showing the old address. */
+export async function emailChangeReady(): Promise<boolean> {
+  const { data, error } = await client().rpc('email_change_ready')
+  return !error && data === true
+}
+
+/** The address this session signs in with. */
+export async function signedInEmail(): Promise<string> {
+  const { data } = await client().auth.getUser()
+  return data.user?.email ?? ''
+}
+
+/** Asks for a new sign-in address. The password is checked first (on a throwaway client, so this session is
+ *  untouched): a panel left open on a tablet is not enough to take the account. Supabase then mails the links. */
+export async function requestEmailChange(newEmail: string, password: string) {
+  const db = client()
+  const isolated = createClient(import.meta.env.VITE_SUPABASE_URL as string, import.meta.env.VITE_SUPABASE_ANON_KEY as string, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  const { error: wrong } = await isolated.auth.signInWithPassword({ email: await signedInEmail(), password })
+  if (wrong) {
+    throw new Error(wrong.message === 'Invalid login credentials' ? 'La contraseña no es correcta.' : emailChangeError(wrong.message))
+  }
+  await isolated.auth.signOut({ scope: 'local' }).catch(() => undefined)
+  const { error } = await db.auth.updateUser(
+    { email: newEmail.trim().toLowerCase() },
+    { emailRedirectTo: `${window.location.origin}${EMAIL_LANDING_PATH}` },
+  )
+  if (error) throw new Error(emailChangeError(error.message))
 }
 
 /** Returns null only when there is no stored session. A failed profile fetch

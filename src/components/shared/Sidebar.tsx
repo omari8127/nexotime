@@ -7,6 +7,7 @@ import {
   Moon,
   Sun,
   UserCog,
+  CircleUserRound,
 } from 'lucide-react'
 import { NAV_ITEMS } from '@/components/shared/nav'
 import { useFeature } from '@/lib/license/features'
@@ -140,6 +141,24 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <MonitorCheck className="h-[18px] w-[18px] shrink-0" />
             {!collapsed && <span>Abrir reloj checador</span>}
           </button>
+        ) : null}
+
+        {currentUser.role !== 'kiosk' ? (
+          <NavLink
+            to="/cuenta"
+            onClick={onNavigate}
+            title="Ajustes de cuenta"
+            className={({ isActive }) =>
+              cn(
+                'mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                isActive ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'text-sidebar-foreground',
+                collapsed && 'justify-center px-0',
+              )
+            }
+          >
+            <CircleUserRound className="h-[18px] w-[18px] shrink-0" />
+            {!collapsed && <span>Ajustes de cuenta</span>}
+          </NavLink>
         ) : null}
 
         {currentUser.role !== 'kiosk' ? <SupportLink collapsed={collapsed} onNavigate={onNavigate} /> : null}

@@ -12,6 +12,7 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('security purposes') || m.includes('rate limit') || m.includes('too many')) {
     return 'Ya se pidió un correo hace un momento. Espera un minuto e inténtalo otra vez.'
   }
+  if (m.includes('not authorized')) return 'El sistema todavía no puede enviar correos a esa dirección. Avisa a soporte.'
   if (m.includes('same password') || m.includes('different from the old')) {
     return 'Elige una contraseña distinta a la anterior.'
   }
