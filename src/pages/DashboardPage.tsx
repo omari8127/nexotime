@@ -1,3 +1,4 @@
+import { dayFor } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -33,7 +34,6 @@ import {
   getRecordFlags,
   presenceOf,
   PUNCH_TYPE_LABEL,
-  weekdayFromISO,
 } from '@/lib/attendance'
 import { previousDate, punchDate, workDateFor } from '@/lib/shift'
 import { formatDuration, formatLongDate, formatTime12, greeting, toMinutes } from '@/lib/utils'
@@ -77,9 +77,9 @@ export function DashboardPage() {
           .earlyLeaveMinutes > 0,
     )
 
-    const weekdayToday = weekdayFromISO(today)
     const expectedToday = active.filter((e) => {
-      const day = scheduleById.get(e.scheduleId)?.days.find((d) => d.weekday === weekdayToday)
+      const schedule = scheduleById.get(e.scheduleId)
+      const day = schedule && dayFor(schedule, today)
       return day?.enabled && toMinutes(day.entry) <= nowMinutes
     })
     const justifiedIds = new Set(
@@ -120,7 +120,8 @@ export function DashboardPage() {
     return attendance
       .filter((r) => r.date === today || r.date === yesterday)
       .flatMap((r) => {
-        const day = scheduleById.get(r.scheduleId)?.days.find((d) => d.weekday === weekdayFromISO(r.date))
+        const schedule = scheduleById.get(r.scheduleId)
+        const day = schedule && dayFor(schedule, r.date)
         // What happened today, including the end of a night shift that began yesterday.
         return r.punches.filter((p) => punchDate(r, p, day) === today).map((p) => ({
           key: `${r.id}-${p.type}`,

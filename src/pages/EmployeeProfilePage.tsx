@@ -1,3 +1,4 @@
+import { weekCount, weekDays, weekIndex } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CalendarPlus, Eye, EyeOff, Link2, PencilLine, QrCode, ScanFace, ShieldCheck } from 'lucide-react'
@@ -71,7 +72,8 @@ export function EmployeeProfilePage() {
 
   const schedule = schedules.find((s) => s.id === employee?.scheduleId)
   const branch = allBranches.find((b) => b.id === employee?.branchId)
-  const workDay = schedule?.days.find((d) => d.enabled)
+  const thisWeek = schedule ? weekDays(schedule, today) : []
+  const workDay = thisWeek.find((d) => d.enabled)
 
   const records = useMemo(
     () =>
@@ -351,6 +353,11 @@ export function EmployeeProfilePage() {
           <Card>
             <CardHeader>
               <CardTitle>{schedule?.name}</CardTitle>
+              {schedule && weekCount(schedule) > 1 ? (
+                <p className="text-sm text-muted-foreground">
+                  Turno rotativo: esta semana es la {weekIndex(schedule, today) + 1} de {weekCount(schedule)}.
+                </p>
+              ) : null}
               <p className="text-sm text-muted-foreground">
                 {schedule?.description} · objetivo {schedule?.weeklyTargetHours} h/semana
               </p>
@@ -367,7 +374,7 @@ export function EmployeeProfilePage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {schedule?.days.map((d) => (
+                  {thisWeek.map((d) => (
                     <TableRow key={d.weekday}>
                       <TableCell className="text-sm font-medium">
                         {WEEKDAY_LABEL[d.weekday]}

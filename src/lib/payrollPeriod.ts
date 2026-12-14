@@ -7,6 +7,7 @@
  *  - las horas extra se reparten por semana (lunes a domingo) en "dobles" y "triples" (Art. 66-68 LFT).
  *    Un periodo que corta una semana (quincena) solo ve la parte de esa semana que cae dentro de él.
  */
+import { dayFor } from '@/lib/rotation'
 import type {
   AttendanceRecord,
   AttendanceSettings,
@@ -18,7 +19,7 @@ import type {
   PayrollTotals,
   Schedule,
 } from '@/types'
-import { getRecordFlags, scheduleDayFor, splitOvertimeLFT, weekdayFromISO } from '@/lib/attendance'
+import { getRecordFlags, splitOvertimeLFT } from '@/lib/attendance'
 import { findIncidencia } from '@/data/incidencias'
 import { holidayOn } from '@/lib/holidays'
 import { missingDays } from '@/services/reportService'
@@ -207,7 +208,7 @@ export function summarizePeriod(input: SummaryInput): { rows: PayrollEmployeeRow
     if (schedule) {
       const withPunches = new Set(recs.filter((r) => r.punches.length > 0).map((r) => r.date))
       for (let d = range.from < e.hireDate ? e.hireDate : range.from; d <= lastDay; d = addDays(d, 1)) {
-        if (withPunches.has(d) || !scheduleDayFor(schedule, weekdayFromISO(d))?.enabled) continue
+        if (withPunches.has(d) || !dayFor(schedule, d)?.enabled) continue
         if (holidayOn(d, settings.holidays)) {
           row.holidaysOff = (row.holidaysOff ?? 0) + 1
           continue

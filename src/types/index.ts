@@ -296,12 +296,21 @@ export interface ScheduleDay {
   exit: ClockTime
 }
 
+/** Extra weeks that take turns with `days` (week 1). See lib/rotation. */
+export interface ScheduleRotation {
+  /** A Monday on which week 1 started. */
+  anchor: string
+  /** Weeks 2, 3, … */
+  weeks: ScheduleDay[][]
+}
+
 export interface Schedule {
   id: ID
   companyId: ID
   name: string
   description?: string
   days: ScheduleDay[]
+  rotation?: ScheduleRotation
   /** Target hours per week for employees on this schedule. Configurable. */
   weeklyTargetHours: number
   color: string

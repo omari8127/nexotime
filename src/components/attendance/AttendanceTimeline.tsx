@@ -1,6 +1,7 @@
+import { dayFor } from '@/lib/rotation'
 import { Fingerprint } from 'lucide-react'
 import type { AttendanceRecord, Schedule } from '@/types'
-import { PUNCH_TYPE_LABEL, scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
+import { PUNCH_TYPE_LABEL } from '@/lib/attendance'
 import { METHOD_META, AttendanceStatusBadge } from '@/components/shared/badges'
 import { formatDuration, formatTime12 } from '@/lib/utils'
 
@@ -11,7 +12,7 @@ export function AttendanceTimeline({
   record: AttendanceRecord
   schedule?: Schedule
 }) {
-  const day = schedule ? scheduleDayFor(schedule, weekdayFromISO(record.date)) : undefined
+  const day = schedule ? dayFor(schedule, record.date) : undefined
   const ordered = [...record.punches].sort((a, b) => a.time.localeCompare(b.time))
 
   return (

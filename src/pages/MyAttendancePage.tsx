@@ -1,3 +1,4 @@
+import { dayFor } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import {
   AlarmClockOff,
@@ -35,8 +36,6 @@ import {
   canRegisterPunch,
   getRecordFlags,
   presenceOf,
-  scheduleDayFor,
-  weekdayFromISO,
 } from '@/lib/attendance'
 import { workDateFor } from '@/lib/shift'
 import { formatClock24, formatDuration, formatShortDate, formatTime12, cn } from '@/lib/utils'
@@ -137,7 +136,7 @@ export function MyAttendancePage() {
   const classify = (iso: string, record: AttendanceRecord | undefined): DayKind => {
     if (!employee || !schedule) return 'blank'
     if (iso < employee.hireDate) return 'blank'
-    const day = scheduleDayFor(schedule, weekdayFromISO(iso))
+    const day = dayFor(schedule, iso)
     const excused = myIncidencias.some(
       (i) =>
         i.status === 'approved' && JUSTIFYING_TYPES.includes(i.type) && iso >= i.from && iso <= i.to,

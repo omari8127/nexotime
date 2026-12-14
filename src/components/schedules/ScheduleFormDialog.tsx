@@ -19,6 +19,8 @@ import {
   scheduledMinutesForDay,
 } from '@/lib/attendance'
 import { crossesMidnight } from '@/lib/shift'
+import { anchorFor, weekIndex } from '@/lib/rotation'
+import { useToday } from '@/hooks/useToday'
 import { formatDuration } from '@/lib/utils'
 import type { Schedule, ScheduleDay } from '@/types'
 
@@ -52,7 +54,13 @@ export function ScheduleFormDialog({
   const [description, setDescription] = useState('')
   const [target, setTarget] = useState(45)
   const [color, setColor] = useState(COLORS[0])
-  const [days, setDays] = useState<ScheduleDay[]>(defaultDays())
+  const [weeks, setWeeks] = useState<ScheduleDay[][]>(() => [defaultDays()])
+  /** The week being edited, and the one that is running now (both 0-based). */
+  const [editing, setEditing] = useState(0)
+  const [current, setCurrent] = useState(0)
+  const today = useToday()
+  const rotating = weeks.length > 1
+  const days = weeks[editing] ?? weeks[0]
 
   useEffect(() => {
     if (!open) return
@@ -61,20 +69,41 @@ export function ScheduleFormDialog({
       setDescription(schedule.description ?? '')
       setTarget(schedule.weeklyTargetHours)
       setColor(schedule.color)
-      setDays(schedule.days.map((d) => ({ ...d })))
+      setWeeks([schedule.days, ...(schedule.rotation?.weeks ?? [])].map((week) => week.map((d) => ({ ...d }))))
+      setEditing(weekIndex(schedule, today))
+      setCurrent(weekIndex(schedule, today))
     } else {
       setName('')
       setDescription('')
       setTarget(45)
       setColor(COLORS[0])
-      setDays(defaultDays())
+      setWeeks([defaultDays()])
+      setEditing(0)
+      setCurrent(0)
     }
+    // `today` only picks which week opens first: a new day must not throw away what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, schedule])
 
   const computedWeekly = days.reduce((a, d) => a + scheduledMinutesForDay(d), 0)
 
   const patchDay = (weekday: string, patch: Partial<ScheduleDay>) =>
-    setDays((prev) => prev.map((d) => (d.weekday === weekday ? { ...d, ...patch } : d)))
+    setWeeks((prev) => prev.map((week, i) => (i === editing ? week.map((d) => (d.weekday === weekday ? { ...d, ...patch } : d)) : week)))
+
+  /** Monday's hours on every other day of this week; which days are worked stays as it is. */
+  const copyMonday = () => {
+    const monday = days.find((d) => d.weekday === 'mon')
+    if (!monday) return
+    const { entry, lunchOut, lunchIn, exit } = monday
+    setWeeks((prev) => prev.map((week, i) => (i === editing ? week.map((d) => ({ ...d, entry, lunchOut, lunchIn, exit })) : week)))
+  }
+
+  /** New weeks start as a copy of week 1, so only the hours that differ have to be typed. */
+  const setWeekCount = (count: number) => {
+    setWeeks((prev) => Array.from({ length: count }, (_, i) => prev[i] ?? prev[0].map((d) => ({ ...d }))))
+    setEditing((i) => Math.min(i, count - 1))
+    setCurrent((i) => Math.min(i, count - 1))
+  }
 
   const save = () => {
     if (!name.trim()) {
@@ -86,7 +115,9 @@ export function ScheduleFormDialog({
       description: description.trim() || undefined,
       weeklyTargetHours: target,
       color,
-      days,
+      days: weeks[0],
+      // Always sent, so turning rotation off really removes the other weeks.
+      rotation: rotating ? { anchor: anchorFor(today, current + 1), weeks: weeks.slice(1) } : undefined,
     }
     if (schedule) {
       updateSchedule(schedule.id, payload, currentUser)
@@ -142,6 +173,63 @@ export function ScheduleFormDialog({
             </div>
           </div>
 
+          <div className="space-y-3 rounded-xl border border-border p-3">
+            <label className="flex items-start gap-2 text-sm font-medium">
+              <Checkbox checked={rotating} onCheckedChange={(v) => setWeekCount(v ? 2 : 1)} />
+              <span>
+                El horario cambia cada semana (turnos rotativos)
+                <span className="block text-xs font-normal text-muted-foreground">
+                  Por ejemplo: una semana de mañana, la siguiente de tarde.
+                </span>
+              </span>
+            </label>
+            {rotating ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Semanas que se turnan</Label>
+                    <div className="flex gap-2">
+                      {[2, 3, 4].map((n) => (
+                        <Button key={n} type="button" size="sm" variant={weeks.length === n ? 'default' : 'secondary'} onClick={() => setWeekCount(n)}>
+                          {n}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Esta semana toca</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {weeks.map((_, i) => (
+                        <Button key={i} type="button" size="sm" variant={current === i ? 'default' : 'secondary'} onClick={() => setCurrent(i)}>
+                          Semana {i + 1}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Cambia cada lunes y al terminar la última vuelve a la Semana 1. Abajo escribe las horas de cada semana:
+                </p>
+                <div role="tablist" className="flex gap-1 rounded-lg bg-secondary p-1">
+                  {weeks.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      role="tab"
+                      aria-selected={editing === i}
+                      onClick={() => setEditing(i)}
+                      className={`flex-1 rounded-md px-2 py-1.5 text-sm font-medium transition-colors ${
+                        editing === i ? 'bg-card shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      Semana {i + 1}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+
           <div className="space-y-2 rounded-xl border border-border bg-secondary/30 p-3">
             <div className="hidden grid-cols-[110px_1fr_1fr_1fr_1fr] gap-2 px-1 text-xs font-medium text-muted-foreground sm:grid">
               <span>Día</span>
@@ -183,8 +271,12 @@ export function ScheduleFormDialog({
             ))}
           </div>
 
+          <button type="button" onClick={copyMonday} className="text-sm font-medium text-primary hover:underline">
+            Copiar las horas del lunes a los demás días
+          </button>
+
           <div className="flex items-center justify-between rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
-            <span>Horas calculadas por semana</span>
+            <span>{rotating ? `Horas calculadas · Semana ${editing + 1}` : 'Horas calculadas por semana'}</span>
             <span className="font-semibold tabular-nums">
               {formatDuration(computedWeekly)}{' '}
               <span className="font-normal">· objetivo {target} h</span>

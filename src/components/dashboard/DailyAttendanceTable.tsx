@@ -1,3 +1,4 @@
+import { dayFor } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronRight, ListChecks } from 'lucide-react'
@@ -16,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { findIncidencia, INCIDENCIA_META } from '@/data/incidencias'
-import { presenceOf, scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
+import { presenceOf } from '@/lib/attendance'
 import { holidayOn } from '@/lib/holidays'
 import { useDataStore } from '@/store/dataStore'
 import { formatTime12, toMinutes } from '@/lib/utils'
@@ -90,7 +91,7 @@ export function DailyAttendanceTable({
       .map((e) => {
         const record = recordByEmp.get(e.id)
         const schedule = scheduleById.get(e.scheduleId)
-        const day = schedule ? scheduleDayFor(schedule, weekdayFromISO(date)) : undefined
+        const day = schedule ? dayFor(schedule, date) : undefined
         const incidencia = findIncidencia(incidencias, e.id, date)
         const punches = record?.punches ?? []
         const presence = presenceOf(punches)

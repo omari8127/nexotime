@@ -3,6 +3,7 @@
  * outside `src/services/live` and `src/store/dataStore.ts` should import
  * `@/lib/supabaseClient` directly — that keeps the swap-in seam narrow.
  */
+import { packDays } from '@/lib/rotation'
 import { getLocalPhoto, removeLocalPhoto } from '@/services/evidence/localPhotos'
 import type { AttendancePhoto } from '@/lib/photoEvidence'
 import { createClient } from '@supabase/supabase-js'
@@ -376,7 +377,8 @@ export async function liveUpdateSchedule(id: string, patch: Partial<Schedule>) {
   const row: Record<string, unknown> = {}
   if (patch.name !== undefined) row.name = patch.name
   if (patch.description !== undefined) row.description = patch.description
-  if (patch.days !== undefined) row.days = patch.days
+  // The weeks of a rotating schedule travel together in `days`: the form always sends both.
+  if (patch.days !== undefined) row.days = packDays(patch.days, patch.rotation)
   if (patch.weeklyTargetHours !== undefined) row.weekly_target_hours = patch.weeklyTargetHours
   if (patch.color !== undefined) row.color = patch.color
   const { error } = await db.from('schedules').update(row).eq('id', id)

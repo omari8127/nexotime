@@ -1,3 +1,5 @@
+import { useToday } from '@/hooks/useToday'
+import { weekDays } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Download, MoreHorizontal, Printer, QrCode, ScanFace, Search, Upload, UserPlus, Users } from 'lucide-react'
@@ -86,6 +88,7 @@ export function EmployeesPage() {
     [employees],
   )
   const { can } = usePermissions()
+  const today = useToday()
   const toggleStatus = useDataStore((s) => s.toggleEmployeeStatus)
   const currentUser = useDataStore((s) => s.currentUser)
   const regenerate = useDataStore((s) => s.regenerateCredentials)
@@ -314,7 +317,7 @@ export function EmployeesPage() {
             <TableBody>
               {filtered.map((e) => {
                 const schedule = scheduleById.get(e.scheduleId)
-                const workday = schedule?.days.find((d) => d.enabled)
+                const workday = schedule && weekDays(schedule, today).find((d) => d.enabled)
                 return (
                   <TableRow
                     key={e.id}

@@ -5,6 +5,7 @@
  * every reload. The shape mirrors what a real API would return; swapping this
  * for Supabase / a REST client means reimplementing `src/services/*` only.
  */
+import { dayFor } from '@/lib/rotation'
 import type {
   AttendanceRecord,
   AuditLog,
@@ -20,7 +21,7 @@ import type {
   Schedule,
   User,
 } from '@/types'
-import { recomputeRecord, scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
+import { recomputeRecord } from '@/lib/attendance'
 import { fromMinutes, toMinutes } from '@/lib/utils'
 import {
   BRANCHES,
@@ -373,8 +374,7 @@ for (const emp of employees) {
   const schedule = scheduleById.get(emp.scheduleId)!
 
   for (const date of DATES) {
-    const weekday = weekdayFromISO(date)
-    const day = scheduleDayFor(schedule, weekday)
+    const day = dayFor(schedule, date)
     const isToday = date === DEMO_TODAY
 
     if (!day || !day.enabled) {

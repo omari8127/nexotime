@@ -1,3 +1,4 @@
+import { dayFor } from '@/lib/rotation'
 import type {
   AttendanceRecord,
   AttendanceSettings,
@@ -11,8 +12,6 @@ import {
   calculateWeeklyHours,
   describeStatus,
   getRecordFlags,
-  scheduleDayFor,
-  weekdayFromISO,
 } from '@/lib/attendance'
 import { INCIDENCIA_META, INCIDENCIA_STATUS_META, findIncidencia } from '@/data/incidencias'
 import { formatDuration, formatTime12 } from '@/lib/utils'
@@ -103,7 +102,7 @@ export function missingDays(
   const out: string[] = []
   for (let d = ctx.from; d <= end; d = addDays(d, 1)) {
     if (d < emp.hireDate) continue
-    if (!scheduleDayFor(schedule, weekdayFromISO(d))?.enabled) continue
+    if (!dayFor(schedule, d)?.enabled) continue
     if (withPunches.has(d)) continue
     if (holidayOn(d, ctx.settings?.holidays)) continue
     if (ctx.incidencias && findIncidencia(ctx.incidencias, emp.id, d)) continue
@@ -314,7 +313,7 @@ export function buildReport(type: ReportType, ctx: ReportContext): ReportResult 
         const schedule = ctx.schedules.find((s) => s.id === e.scheduleId)
         const recs = inRange.filter((r) => r.employeeId === e.id)
         return missingDays(e, schedule, recs, ctx).map((date) => {
-          const day = schedule ? scheduleDayFor(schedule, weekdayFromISO(date)) : undefined
+          const day = schedule ? dayFor(schedule, date) : undefined
           const minutes = day ? minutesBetween(day.entry, day.exit) : 0
           return {
             employee: e.fullName,

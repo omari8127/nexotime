@@ -4,7 +4,7 @@
  * Days by law: Art. 76 LFT after the 2023 "vacaciones dignas" reform — 12 working days after the
  * first year, +2 per year up to 20, then +2 for every 5 years. Informative: a company may grant more.
  */
-import { scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
+import { dayFor } from '@/lib/rotation'
 import type { Incidencia, Schedule } from '@/types'
 
 export function vacationDaysForYear(completedYears: number): number {
@@ -52,7 +52,7 @@ export function countVacationDays(
   const end = clip && clip.to < to ? clip.to : to
   let days = 0
   for (let day = start, guard = 0; day <= end && guard < 800; day = addDaysISO(day, 1), guard++) {
-    if (!schedule || scheduleDayFor(schedule, weekdayFromISO(day))?.enabled) days += 1
+    if (!schedule || dayFor(schedule, day)?.enabled) days += 1
   }
   return days
 }

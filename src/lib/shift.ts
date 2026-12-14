@@ -3,8 +3,9 @@
  * run past midnight. A record belongs to the day the shift STARTED, and an hour earlier than the
  * entry happened the next day. Pure functions.
  */
+import { dayFor } from '@/lib/rotation'
 import { toMinutes } from '@/lib/utils'
-import type { AttendanceRecord, ClockTime, Punch, Schedule, ScheduleDay, Weekday } from '@/types'
+import type { AttendanceRecord, ClockTime, Punch, Schedule, ScheduleDay, } from '@/types'
 
 export const DAY_MINUTES = 24 * 60
 /** After the scheduled exit of a night shift, movements still belong to it for this long. */
@@ -16,10 +17,7 @@ export const MAX_SHIFT_MINUTES = 16 * 60
 /** Today's shift is "about to start" this long before its entry. */
 const NEXT_SHIFT_WINDOW_MINUTES = 3 * 60
 
-const JS_WEEKDAY: Weekday[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
-
-const dayOf = (schedule: Schedule | undefined, date: string) =>
-  schedule?.days.find((d) => d.weekday === JS_WEEKDAY[new Date(`${date}T00:00:00`).getDay()])
+const dayOf = (schedule: Schedule | undefined, date: string) => schedule && dayFor(schedule, date)
 
 export function previousDate(date: string): string {
   const d = new Date(`${date}T00:00:00Z`)

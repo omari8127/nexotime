@@ -1,3 +1,4 @@
+import { dayFor } from '@/lib/rotation'
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Clock3, Plus, RotateCcw, SquarePen, Trash2, X } from 'lucide-react'
@@ -13,7 +14,6 @@ import { useToday } from '@/hooks/useToday'
 import { PUNCH_ORDER, applyDayEdit, dayTimesOf, type DayTimes } from '@/lib/dayEdit'
 import { crossesMidnight } from '@/lib/shift'
 import { PUNCH_STYLE } from '@/lib/punchStyle'
-import { scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
 import { cn, formatLongDate, formatTime12 } from '@/lib/utils'
 import type { PunchType } from '@/types'
 
@@ -75,7 +75,7 @@ export function DayEditDialog({
   }, [open, employeeId, date])
 
   const schedule = schedules.find((s) => s.id === employee?.scheduleId)
-  const planned = schedule && day ? scheduleDayFor(schedule, weekdayFromISO(day)) : undefined
+  const planned = schedule && day ? dayFor(schedule, day) : undefined
   const preview = useMemo(() => applyDayEdit(record?.punches ?? [], times, planned), [record, times, planned])
   const dirty = !('error' in preview) && preview.changes.length > 0
   /** The hour proposed when adding a movement: the one in the person's schedule for that day. */

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
+import { dayFor } from '@/lib/rotation'
 import { PermissionError, useDataStore } from '@/store/dataStore'
 import type { RoleKey, User } from '@/types'
 
@@ -106,7 +106,7 @@ describe('cierre de periodo en el store', () => {
     const emp = st.employees[0]
     const schedule = st.schedules.find((s) => s.id === emp.scheduleId) ?? st.schedules[0]
     const workdays = ['2026-07-06', '2026-07-07', '2026-07-08', '2026-07-09', '2026-07-10', '2026-07-20', '2026-07-21'].filter(
-      (d) => scheduleDayFor(schedule, weekdayFromISO(d))?.enabled,
+      (d) => dayFor(schedule, d)?.enabled,
     )
     const [inClosed, inOpen] = [workdays[0], workdays[workdays.length - 1]]
     expect(inClosed < '2026-07-16' && inOpen > '2026-07-16').toBe(true)

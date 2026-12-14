@@ -1,3 +1,5 @@
+import { useToday } from '@/hooks/useToday'
+import { weekCount, weekDays, weekIndex } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { CalendarPlus, Clock, PencilLine, Users } from 'lucide-react'
@@ -16,6 +18,7 @@ export function SchedulesPage() {
   const schedules = useDataStore((s) => s.schedules)
   const { employees } = useScopedData()
   const { can } = usePermissions()
+  const today = useToday()
   const [open, setOpen] = useState(false)
   // The "Primeros pasos" guide arrives with ?nuevo=1 to open the form.
   const [params, setParams] = useSearchParams()
@@ -50,9 +53,11 @@ export function SchedulesPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {schedules.map((s) => {
-          const activeDays = s.days.filter((d) => d.enabled)
+          // A rotating schedule shows the week that is running.
+          const week = weekDays(s, today)
+          const activeDays = week.filter((d) => d.enabled)
           const first = activeDays[0]
-          const computed = s.days.reduce((a, d) => a + scheduledMinutesForDay(d), 0)
+          const computed = week.reduce((a, d) => a + scheduledMinutesForDay(d), 0)
           return (
             <Card key={s.id}>
               <CardHeader className="space-y-0">
@@ -84,6 +89,11 @@ export function SchedulesPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
+                {weekCount(s) > 1 ? (
+                  <Badge variant="secondary">
+                    Rotativo · {weekCount(s)} semanas · esta semana: Semana {weekIndex(s, today) + 1}
+                  </Badge>
+                ) : null}
                 {first ? (
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <Row label="Entrada" value={formatTime12(first.entry)} />

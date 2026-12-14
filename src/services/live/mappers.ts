@@ -3,6 +3,7 @@
  * everywhere else in the app) conversions. Keeping these in one file means
  * the rest of the app never has to know a real database is involved.
  */
+import { packDays, unpackDays } from '@/lib/rotation'
 import type {
   AttendanceRecord,
   AttendanceSettings,
@@ -169,7 +170,7 @@ export function scheduleFromRow(row: Record<string, unknown>): Schedule {
     companyId: row.company_id as string,
     name: row.name as string,
     description: row.description as string | undefined,
-    days: row.days as ScheduleDay[],
+    ...unpackDays(row.days as ScheduleDay[]),
     weeklyTargetHours: Number(row.weekly_target_hours ?? 40),
     color: (row.color as string) ?? '#2554eb',
   }
@@ -181,7 +182,7 @@ export function scheduleToRow(s: Schedule) {
     company_id: s.companyId,
     name: s.name,
     description: s.description ?? null,
-    days: s.days,
+    days: packDays(s.days, s.rotation),
     weekly_target_hours: s.weeklyTargetHours,
     color: s.color,
   }

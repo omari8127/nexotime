@@ -2,6 +2,7 @@
  * Attendance math. Pure functions, no framework dependencies — this is the
  * layer that would move to the backend / an edge function unchanged.
  */
+import { dayFor } from '@/lib/rotation'
 import type {
   AttendanceRecord,
   AttendanceSettings,
@@ -86,9 +87,6 @@ export function scheduledMinutesForDay(day: ScheduleDay | undefined): number {
   return Math.max(0, total)
 }
 
-export function scheduleDayFor(schedule: Schedule, weekday: Weekday): ScheduleDay | undefined {
-  return schedule.days.find((d) => d.weekday === weekday)
-}
 
 /**
  * Late minutes relative to the scheduled entry, after applying the tolerance.
@@ -254,8 +252,7 @@ export function recomputeRecord(
   settings: AttendanceSettings,
   todayISO: string = DEMO_TODAY,
 ): AttendanceRecord {
-  const weekday = weekdayFromISO(record.date)
-  const day = scheduleDayFor(schedule, weekday)
+  const day = dayFor(schedule, record.date)
 
   const workedMinutes = calculateWorkedHours(record.punches)
   const scheduledMinutes = scheduledMinutesForDay(day)
@@ -341,7 +338,7 @@ export function describeStatus(
   const shown = (key: ShownStatusKey): ShownStatus => ({ key, ...SHOWN[key] })
   const entry = punch(record.punches, 'entry')
   if (!entry || !schedule) return shown(record.status)
-  const day = scheduleDayFor(schedule, weekdayFromISO(record.date))
+  const day = dayFor(schedule, record.date)
   if (todayISO && !punch(record.punches, 'exit') && isDayOver(record.date, day, todayISO)) return shown('no_exit')
   if (!day?.enabled) return shown('rest_worked')
   if (record.status === 'absent' || record.status === 'incomplete') return shown(record.status)
@@ -538,7 +535,7 @@ export function getRecordFlags(
   settings: AttendanceSettings,
   todayISO: string,
 ): RecordFlags {
-  const day = schedule ? scheduleDayFor(schedule, weekdayFromISO(record.date)) : undefined
+  const day = schedule ? dayFor(schedule, record.date) : undefined
   const entry = punch(record.punches, 'entry')
   const exit = punch(record.punches, 'exit')
   const lunchOut = punch(record.punches, 'lunch_out')

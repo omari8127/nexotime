@@ -1,3 +1,4 @@
+import { weekCount, weekDays } from '@/lib/rotation'
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin, Pencil, Phone } from 'lucide-react'
@@ -219,7 +220,8 @@ export function BranchDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-sm text-muted-foreground">
-                    {s.days.filter((d) => d.enabled).map((d) => WEEKDAY_SHORT[d.weekday]).join(' · ')} ·{' '}
+                    {weekDays(s, today).filter((d) => d.enabled).map((d) => WEEKDAY_SHORT[d.weekday]).join(' · ')} ·{' '}
+                    {weekCount(s) > 1 ? 'rotativo · ' : ''}
                     {scoped.employees.filter((e) => e.scheduleId === s.id).length} empleados ·{' '}
                     objetivo {s.weeklyTargetHours} h
                   </CardContent>
