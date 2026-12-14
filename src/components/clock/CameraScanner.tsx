@@ -123,7 +123,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; o
   }, [kind])
 
   return (
-    <div className="relative aspect-square w-[min(22rem,100%,52dvh)] shrink-0 overflow-hidden rounded-2xl border border-slate-300 bg-slate-900">
+    <div className="relative aspect-square w-[min(22rem,100%,52dvh)] shrink-0 tight:w-[min(22rem,100%,40dvh)] land:w-[min(18rem,45%,60dvh)] overflow-hidden rounded-2xl border border-slate-300 bg-slate-900">
       {/* Mirrored like the face screen: move the badge right and it goes right. Reading uses the true image. */}
       <video
         ref={videoRef}

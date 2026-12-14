@@ -57,7 +57,7 @@ export function LightStage({
       aria-modal="true"
       aria-label={title}
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={onBack}

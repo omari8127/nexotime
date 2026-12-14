@@ -64,10 +64,10 @@ export function InstallAppBanner({ floating = false, audience = 'staff' }: { flo
           aria-label="Instalar NEXOTIME como aplicación"
           className={cn(
             'flex items-center gap-3 bg-slate-900 px-3 py-2 text-sm text-slate-100',
-            floating && 'fixed inset-x-3 top-3 z-40 mx-auto max-w-2xl rounded-xl shadow-xl shadow-slate-900/30',
+            floating && 'fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 mx-auto max-w-2xl rounded-xl shadow-xl shadow-slate-900/30',
           )}
         >
-          <span className="shrink-0 rounded bg-sky-500 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Nuevo</span>
+          <span className="hidden shrink-0 rounded bg-sky-500 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white sm:inline">Nuevo</span>
           <p className="min-w-0 flex-1 leading-snug">
             <span className="font-semibold">{audience === 'employee' ? 'Pon el ícono en tu celular.' : 'Instala NEXOTIME como app.'}</span>{' '}
             <span className="hidden text-slate-300 sm:inline">Se abre en pantalla completa, con su propio ícono y sin la barra del navegador.</span>

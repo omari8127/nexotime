@@ -120,21 +120,21 @@ export function PunchBlockedCard({
       className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl"
       role="alert"
     >
-      <div className={`relative bg-gradient-to-b ${tone.band} px-7 pb-6 pt-9 text-center`}>
+      <div className={`relative bg-gradient-to-b ${tone.band} px-7 pb-6 pt-9 text-center tight:px-4 tight:pb-3 tight:pt-4`}>
         <motion.span
           initial={{ scale: 0.5, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 320, damping: 16 }}
-          className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full text-white shadow-lg ring-8 ${tone.iconBg} ${tone.ring}`}
+          className={`mx-auto flex h-24 w-24 items-center justify-center rounded-full text-white shadow-lg ring-8 tight:h-14 tight:w-14 tight:ring-4 land:hidden ${tone.iconBg} ${tone.ring}`}
         >
-          <Icon className="h-12 w-12" strokeWidth={2.2} />
+          <Icon className="h-12 w-12 tight:h-7 tight:w-7" strokeWidth={2.2} />
         </motion.span>
-        <h2 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">{info.title}</h2>
-        <p className="mx-auto mt-2 max-w-md text-lg leading-snug text-slate-600 md:text-xl">{message}</p>
+        <h2 className="mt-5 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl tight:mt-3 tight:text-2xl land:mt-0">{info.title}</h2>
+        <p className="mx-auto mt-2 max-w-md text-lg leading-snug text-slate-600 md:text-xl tight:mt-1 tight:text-base">{message}</p>
       </div>
 
-      <div className="space-y-5 border-t border-slate-100 px-7 pb-7 pt-6">
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3.5">
+      <div className="space-y-5 border-t border-slate-100 px-7 pb-7 pt-6 tight:space-y-3 tight:px-4 tight:pb-4 tight:pt-3">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3.5 tight:py-2 land:py-1.5">
           <Avatar name={employee.fullName} size="xl" className="h-14 w-14 text-base ring-4 ring-white shadow-sm" />
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold text-slate-900">{employee.fullName}</p>

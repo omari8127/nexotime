@@ -53,17 +53,19 @@ export function ScanFlow({
   }, [error])
 
   return (
-    <div className="flex flex-col items-center gap-5 text-center">
+    <div className="flex flex-col items-center gap-5 text-center tight:gap-3 land:flex-row land:gap-4">
       <CameraScanner ref={scannerRef} kind={mode} onDecode={submit} />
 
-      <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      {/* Below the camera; beside it on a phone held sideways. */}
+      <div className="flex w-full min-w-0 flex-col items-center gap-5 tight:gap-2 land:flex-1">
+      <div className="space-y-1 tight:space-y-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 tight:hidden">
           {isQr ? 'Lector de código QR' : 'Lector de código de barras'}
         </p>
-        <p className="text-lg font-semibold text-slate-900">
+        <p className="text-lg font-semibold text-slate-900 tight:text-base tight:leading-snug">
           {isQr ? 'Coloca tu código frente a la cámara' : 'Acerca tu credencial a la cámara o al lector'}
         </p>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 tight:text-[13px]">
           {isQr
             ? 'Se registra automáticamente al leerlo.'
             : 'También funciona con un lector USB: escanea con este campo activo.'}
@@ -111,6 +113,7 @@ export function ScanFlow({
             Usar credencial de ejemplo
           </button>
         ) : null}
+      </div>
       </div>
     </div>
   )

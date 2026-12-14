@@ -9,6 +9,14 @@ export default {
       screens: { '2xl': '1400px' },
     },
     extend: {
+      screens: {
+        // Short screens of any width (a tablet on its side). Keep first: the two below win over it.
+        short: { raw: '(max-height: 859px)' },
+        // Phones, upright or sideways, where the reloj has to fit without scrolling.
+        tight: { raw: '(max-width: 639px), (max-width: 1023px) and (max-height: 759px)' },
+        // A phone on its side: little height, so things go side by side.
+        land: { raw: '(orientation: landscape) and (max-height: 599px)' },
+      },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],

@@ -65,7 +65,7 @@ export function DialogContent({ children, className, hideClose, onClose }: Dialo
         aria-modal="true"
         className={cn(
           'relative z-10 w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl',
-          'max-h-[calc(100vh-2rem)] overflow-y-auto',
+          'max-h-[calc(100dvh-2rem)] overflow-y-auto',
           className,
         )}
         initial={{ opacity: 0, y: 8 }}

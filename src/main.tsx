@@ -7,10 +7,13 @@ import { applyTheme, useUIStore } from '@/store/uiStore'
 import { installErrorReporting } from '@/lib/errorReport'
 import { watchForUpdates } from '@/lib/appUpdate'
 import '@/hooks/useInstallApp' // starts listening for the browser's install offer right away
+import { applyZoomLock, installZoomGuards } from '@/lib/zoomLock'
 import '@/index.css'
 
 applyTheme(useUIStore.getState().theme)
 installErrorReporting()
+applyZoomLock(window.location.pathname)
+installZoomGuards()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

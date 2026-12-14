@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
 import type { Permission } from '@/types'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
@@ -14,6 +14,7 @@ import { UpdateBanner } from '@/components/shared/UpdateBanner'
 import { KioskLockGate } from '@/components/shared/KioskLockGate'
 import { LEGAL_PATHS } from '@/data/legal'
 import { PUBLIC_SIGNUP } from '@/data/signup'
+import { applyZoomLock } from '@/lib/zoomLock'
 
 // The first visit (bienvenida / login / registro) loads right away; everything
 // else is split per screen and downloaded when it is first opened, which keeps
@@ -87,6 +88,9 @@ const guard = (permission: Permission, element: ReactNode) => (
 
 export function App() {
   const location = useLocation()
+  useEffect(() => {
+    applyZoomLock(location.pathname)
+  }, [location.pathname])
 
   // No company session, plan gate or kiosk lock applies to the owner's panel.
   if (location.pathname.startsWith('/p/')) {

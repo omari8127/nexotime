@@ -119,19 +119,19 @@ export function NumberPinFlow({
 
 
   return (
-    <div className="flex flex-col items-center gap-6 text-center">
-      <div className="space-y-2.5">
+    <div className="flex flex-col items-center gap-6 text-center short:gap-3 tight:gap-2.5 land:grid land:grid-cols-2 land:items-start land:justify-items-center land:gap-x-4 land:gap-y-2">
+      <div className="space-y-2.5 tight:space-y-1.5 land:col-start-1 land:row-start-1">
         <div className="flex items-center justify-center gap-1.5">
           <span className="h-1.5 w-9 rounded-full bg-primary" />
           <span className={cn('h-1.5 w-9 rounded-full transition-colors', step === 'pin' ? 'bg-primary' : 'bg-slate-200')} />
           {steps === 3 ? <span className="h-1.5 w-9 rounded-full bg-slate-200" /> : null}
         </div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground tight:hidden">
           Paso {step === 'number' ? '1' : '2'} de {steps}
         </p>
-        <p className="text-xl font-semibold tracking-tight text-slate-900">{title}</p>
+        <p className="text-xl font-semibold tracking-tight text-slate-900 tight:text-lg tight:leading-snug">{title}</p>
         {step === 'number' ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground tight:text-[13px] tight:leading-snug land:hidden">
             Tu número de empleado, no tu PIN. Ejemplo: {example} → escribe {exampleDigits}.
             {steps === 3 ? ' Después de tu PIN, la cámara comprobará que eres tú.' : ''}
           </p>
@@ -140,7 +140,7 @@ export function NumberPinFlow({
 
       <div
         className={cn(
-          'flex h-20 w-full max-w-xs items-center justify-center rounded-2xl border-2 bg-white shadow-sm transition-colors',
+          'flex h-20 w-full max-w-xs shrink-0 items-center justify-center rounded-2xl border-2 bg-white shadow-sm transition-colors short:h-14 tight:h-12 land:col-start-1 land:row-start-2',
           error ? 'border-destructive bg-destructive/5' : 'border-slate-200',
         )}
       >
@@ -180,12 +180,12 @@ export function NumberPinFlow({
       </div>
 
       {error ? (
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md land:col-start-1 land:row-start-3">
           <KioskAlert message={error} shakeKey={errorTick} />
         </div>
       ) : null}
 
-      <div className="grid w-full max-w-xs grid-cols-3 gap-2.5">
+      <div className="grid w-full max-w-xs grid-cols-3 gap-2.5 short:gap-2 land:col-start-2 land:row-span-4 land:row-start-1 land:gap-1.5">
         {KEYS.map((key) => (
           <motion.button
             key={key}
@@ -193,7 +193,7 @@ export function NumberPinFlow({
             whileTap={{ scale: 0.92 }}
             onClick={() => press(key)}
             className={cn(
-              'flex h-[4.5rem] items-center justify-center rounded-2xl border text-2xl font-semibold shadow-sm transition-colors active:bg-slate-100',
+              'flex h-[4.5rem] items-center justify-center rounded-2xl border text-2xl font-semibold shadow-sm transition-colors active:bg-slate-100 short:h-14 tight:h-12 land:h-12',
               key === 'clear'
                 ? 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
                 : 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50',
@@ -210,11 +210,11 @@ export function NumberPinFlow({
         ))}
       </div>
 
-      <div className="flex w-full max-w-xs gap-3">
+      <div className="flex w-full max-w-xs gap-3 land:col-start-1 land:row-start-4">
         <Button
           variant="secondary"
           size="xl"
-          className="flex-1 text-base"
+          className="flex-1 text-base short:h-12"
           onClick={() => {
             if (step === 'pin') {
               setStep('number')
@@ -227,7 +227,7 @@ export function NumberPinFlow({
         >
           {step === 'pin' ? 'Atrás' : 'Cancelar'}
         </Button>
-        <Button size="xl" className="flex-1 text-base" disabled={!value} onClick={submit}>
+        <Button size="xl" className="flex-1 text-base short:h-12" disabled={!value} onClick={submit}>
           Continuar
         </Button>
       </div>

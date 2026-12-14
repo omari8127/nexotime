@@ -332,6 +332,13 @@ export async function fetchRecentAttendance(companyId: string, since: string): P
   return (check(await attendanceRows(client(), companyId, since)) ?? []).map(attendanceFromRow)
 }
 
+/** One person's last days, asked for by the reloj right before it registers a movement. */
+export async function fetchEmployeeDays(companyId: string, employeeId: string, since: string): Promise<AttendanceRecord[]> {
+  const res = await client().from('attendance_records').select('*')
+    .eq('company_id', companyId).eq('employee_id', employeeId).gte('date', since)
+  return (check(res) ?? []).map(attendanceFromRow)
+}
+
 /* ---------------------------------------------------------------------------
  * Writes — one function per mutation, mirroring dataStore's action names.
  * ------------------------------------------------------------------------- */

@@ -263,7 +263,7 @@ export function EmployeePortalPage() {
 
   return (
     <div className="min-h-dvh bg-white pb-28 font-sans text-slate-900 antialiased" style={PUBLIC_VARS}>
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3.5">
           <NexotimeMark className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -427,7 +427,7 @@ export function EmployeePortalPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-white text-slate-900"
+            className="fixed inset-0 z-40 overflow-y-auto bg-white pt-[env(safe-area-inset-top)] text-slate-900"
           >
             <div className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-6">
               {saving ? (

@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  LoaderCircle,
   LogIn,
   LogOut,
   Maximize,
@@ -72,6 +73,9 @@ import {
 } from '@/lib/attendance'
 import { workDateFor } from '@/lib/shift'
 import { prepareCodeReader } from '@/lib/codeReader'
+import { fetchFreshAttendance } from '@/services/live/freshDay'
+import { addDaysISO } from '@/lib/vacations'
+import { useWakeLock } from '@/hooks/useWakeLock'
 import { weekDates } from '@/lib/week'
 import { formatClock24, formatDuration, formatLongDate, formatTime12 } from '@/lib/utils'
 import type { CaptureMethod, Employee, Punch, PunchLocation, PunchType } from '@/types'
@@ -173,6 +177,7 @@ export function ClockPage() {
     const id = requestAnimationFrame(() => void loadFaceApi().catch(() => undefined))
     return () => cancelAnimationFrame(id)
   }, [wantsFace])
+  useWakeLock() // a clock at the entrance must not go dark
   // The QR / barcode reader too, so the first badge of the day is read at once.
   useEffect(() => {
     void prepareCodeReader().catch(() => undefined)
@@ -223,6 +228,10 @@ export function ClockPage() {
     if (phase !== 'idle') return
     const id = window.setInterval(() => setDayTick((n) => n + 1), 30_000)
     return () => clearInterval(id)
+  }, [phase])
+  // Each screen starts at its top, wherever the previous one had been scrolled to.
+  useEffect(() => {
+    window.scrollTo(0, 0) // braces: newer browsers return a promise, which React must not receive
   }, [phase])
   const [showWeekSummary, setShowWeekSummary] = useState(false)
   const [notices, setNotices] = useState<Array<{ title: string; detail: string }>>([])
@@ -299,11 +308,11 @@ export function ClockPage() {
   }
 
   /** Today, or yesterday when this movement closes a night shift that started then. */
-  const workDateOf = (emp: Employee, now: string) =>
+  const workDateOf = (emp: Employee, now: string, records = attendance) =>
     workDateFor({
       today,
       now,
-      records: attendance.filter((r) => r.employeeId === emp.id),
+      records: records.filter((r) => r.employeeId === emp.id),
       schedule: schedules.find((s) => s.id === emp.scheduleId),
     })
 
@@ -359,7 +368,25 @@ export function ClockPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
+  // Which identification is current: leaving the screen while the server answers cancels it.
+  const identifyTurn = useRef(0)
+  const [checking, setChecking] = useState(false)
+
+  /** With other clocks or phones around, look at the server before judging the movement. */
+  async function catchUp(emp: Employee): Promise<void> {
+    if (mode !== 'live' || !navigator.onLine) return
+    const slow = window.setTimeout(() => setChecking(true), 400)
+    try {
+      const records = await fetchFreshAttendance(company.id, emp.id, addDaysISO(today, -1), () => useDataStore.getState().attendance)
+      if (records) useDataStore.setState({ attendance: records })
+    } finally {
+      clearTimeout(slow)
+      setChecking(false)
+    }
+  }
+
   function reset() {
+    identifyTurn.current += 1
     setPhase('idle')
     setSelectedPunchType(null)
     setEmployee(null)
@@ -386,6 +413,7 @@ export function ClockPage() {
   }
 
   function backToMethod() {
+    identifyTurn.current += 1
     setPhase('method')
   }
 
@@ -395,14 +423,18 @@ export function ClockPage() {
    * Every movement keeps the photo of who clocked it (face, badge or number + PIN alike): it was taken
    * when the person was identified, and is saved together with the movement.
    */
-  function identify(emp: Employee, capture: CaptureMethod, photo?: PhotoCapture) {
+  async function identify(emp: Employee, capture: CaptureMethod, photo?: PhotoCapture) {
+    const turn = ++identifyTurn.current
+    await catchUp(emp)
+    if (turn !== identifyTurn.current) return
+    const records = useDataStore.getState().attendance
     setEmployee(emp)
     setMethod(capture)
     setPendingPhoto(photo?.dataUrl)
     setEvidence(photo ?? null)
     setFaceVerified(false)
-    const date = workDateOf(emp, formatClock24(readClock()))
-    const record = attendance.find((r) => r.employeeId === emp.id && r.date === date)
+    const date = workDateOf(emp, formatClock24(readClock()), records)
+    const record = records.find((r) => r.employeeId === emp.id && r.date === date)
     const type = selectedPunchType ?? detectNextPunch(record?.punches ?? [], company.attendanceSettings.trackLunch)?.type
     if (type) {
       const blocked = canRegisterPunch(record?.punches ?? [], type, company.attendanceSettings, {
@@ -496,8 +528,13 @@ export function ClockPage() {
   const booting = wantsFace && engineLoading && !bootSkipped && phase === 'idle'
 
   return (
-    <div className="grid min-h-dvh bg-slate-100 text-slate-900 lg:grid-cols-[minmax(340px,40%)_minmax(0,1fr)]">
+    <div className="nx-safe-x grid min-h-dvh content-start bg-slate-100 text-slate-900 land:grid-cols-[minmax(200px,30%)_minmax(0,1fr)] lg:grid-cols-[minmax(340px,40%)_minmax(0,1fr)] lg:content-stretch">
       <InstallAppBanner floating />
+      {checking ? (
+        <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          <LoaderCircle className="h-4 w-4 animate-spin" /> Un momento…
+        </div>
+      ) : null}
       <PreparingScreen
         show={booting}
         title="Preparando el reloj checador"
@@ -524,20 +561,20 @@ export function ClockPage() {
         }
       />
       {/* ------------------------------------------------------------- side panel */}
-      <aside className="relative flex flex-col justify-between gap-6 overflow-hidden bg-sidebar px-8 py-6 text-white lg:min-h-dvh lg:gap-8 lg:py-10">
+      <aside className="nx-safe-top relative flex flex-col justify-between gap-6 overflow-hidden bg-sidebar px-8 py-6 text-white tight:flex-row tight:flex-wrap tight:items-center tight:gap-3 tight:px-4 tight:pb-3 tight:[--pad-y:0.75rem] land:min-h-dvh land:flex-col land:flex-nowrap land:items-start land:justify-start land:gap-6 lg:min-h-dvh lg:gap-8 lg:py-10">
         <button
           type="button"
           onClick={requestExit}
           onContextMenu={(e) => e.preventDefault()}
           onDragStart={(e) => e.preventDefault()}
           style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none' }}
-          className="w-fit select-none"
+          className="w-fit select-none tight:portrait:[&_span]:hidden"
           aria-label="Salir del reloj checador"
         >
           <NexotimeLogo tone="light" size="lg" />
         </button>
 
-        <div className="flex flex-col items-start gap-6 lg:items-center lg:text-center">
+        <div className="flex flex-col items-start gap-6 tight:ml-auto tight:items-end tight:text-right land:ml-0 land:items-start land:text-left lg:items-center lg:text-center">
           <SideClock />
         </div>
 
@@ -580,8 +617,8 @@ export function ClockPage() {
       </aside>
 
       {/* ------------------------------------------------------------ main panel */}
-      <section className="flex min-h-[70dvh] flex-col">
-        <div className="flex items-center justify-end px-6 pt-5">
+      <section className="nx-safe-bottom flex min-h-[70dvh] flex-col tight:min-h-0 land:min-h-dvh">
+        <div className="flex items-center justify-end px-6 pt-5 tight:px-4 tight:pt-3 land:[padding-top:max(0.5rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -646,7 +683,7 @@ export function ClockPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-1 items-center justify-center p-6">
+      <div className="flex flex-1 items-center justify-center p-6 tight:p-4 land:py-2">
         <div className="w-full max-w-xl lg:max-w-2xl">
           <AnimatePresence mode="wait">
             {phase === 'idle' && (
@@ -656,16 +693,16 @@ export function ClockPage() {
                 animate={{ y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
-                className="space-y-7"
+                className="space-y-7 tight:space-y-3"
               >
                 <div>
-                  <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+                  <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl tight:text-2xl">
                     Registra tu asistencia
                   </h1>
-                  <p className="mt-2 text-lg text-slate-500">¿Qué movimiento quieres registrar?</p>
+                  <p className="mt-2 text-lg text-slate-500 tight:mt-1 tight:text-sm">¿Qué movimiento quieres registrar?</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4 tight:gap-3">
                   {PUNCH_TYPE_ORDER.filter(
                     (t) => company.attendanceSettings.trackLunch || (t !== 'lunch_out' && t !== 'lunch_in'),
                   ).map((t) => {
@@ -679,12 +716,12 @@ export function ClockPage() {
                           setSelectedPunchType(t)
                           setPhase('method')
                         }}
-                        className={`group flex min-h-[10.5rem] flex-col items-center justify-center gap-4 rounded-2xl border-2 border-slate-200 bg-white p-6 text-center shadow-sm transition-colors ${style.card}`}
+                        className={`group flex min-h-[10.5rem] flex-col items-center justify-center gap-4 rounded-2xl border-2 border-slate-200 bg-white p-6 text-center shadow-sm transition-colors tight:min-h-[8rem] tight:gap-2 tight:p-3 land:min-h-[5rem] land:flex-row land:justify-start land:gap-3 land:text-left ${style.card}`}
                       >
-                        <span className={`flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full ${style.icon}`}>
-                          <Icon className="h-9 w-9" />
+                        <span className={`flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full tight:h-14 tight:w-14 land:h-11 land:w-11 ${style.icon}`}>
+                          <Icon className="h-9 w-9 tight:h-7 tight:w-7 land:h-6 land:w-6" />
                         </span>
-                        <span className="text-xl font-bold text-slate-900">{PUNCH_TYPE_LABEL[t]}</span>
+                        <span className="text-xl font-bold leading-tight text-slate-900 tight:text-base">{PUNCH_TYPE_LABEL[t]}</span>
                       </button>
                     )
                   })}
@@ -699,9 +736,9 @@ export function ClockPage() {
                 animate={{ y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
-                className="space-y-7"
+                className="space-y-7 tight:space-y-3"
               >
-                <div className="space-y-3">
+                <div className="space-y-3 tight:space-y-2">
                   <button
                     type="button"
                     onClick={reset}
@@ -711,10 +748,10 @@ export function ClockPage() {
                     Volver
                   </button>
                   <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-900 md:text-4xl tight:text-2xl">
                       Registra tu asistencia
                     </h1>
-                    <p className="mt-2 text-lg text-slate-500">Elige cómo quieres identificarte.</p>
+                    <p className="mt-2 text-lg text-slate-500 tight:hidden">Elige cómo quieres identificarte.</p>
                   </div>
                   {selectedPunchType ? (
                     <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-bold text-primary">
@@ -727,19 +764,19 @@ export function ClockPage() {
                   ) : null}
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-3 tight:space-y-2 land:grid land:grid-cols-2 land:gap-2 land:space-y-0">
                   {METHODS.filter((m) => m.key !== 'face' || faceAllowed).map((m) => (
                     <button
                       key={m.key}
                       type="button"
                       onClick={() => setPhase(m.key)}
-                      className="group flex w-full items-center gap-5 rounded-2xl border-2 border-slate-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-slate-50 active:bg-slate-100"
+                      className="group flex w-full items-center gap-5 rounded-2xl border-2 border-slate-200 bg-white p-5 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-slate-50 active:bg-slate-100 tight:gap-3 tight:p-3"
                     >
-                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <m.Icon className="h-8 w-8" />
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary tight:h-11 tight:w-11">
+                        <m.Icon className="h-8 w-8 tight:h-6 tight:w-6" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2 text-xl font-bold text-slate-900">
+                        <span className="flex items-center gap-2 text-xl font-bold leading-tight text-slate-900 tight:text-base">
                           {m.title}
                           {m.soon ? (
                             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
@@ -747,7 +784,7 @@ export function ClockPage() {
                             </span>
                           ) : null}
                         </span>
-                        <span className="mt-0.5 block text-base text-slate-500">{m.text}</span>
+                        <span className="mt-0.5 block text-base text-slate-500 tight:text-[13px] tight:leading-snug land:hidden">{m.text}</span>
                       </span>
                       <ChevronRight className="h-6 w-6 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500" />
                     </button>
@@ -831,8 +868,9 @@ export function ClockPage() {
 
             {phase === 'confirm' && employee && confirmPunch && (
               <FlowCard key="confirm" onBack={reset} title="Confirmar registro">
-                <div className="space-y-6">
-                  <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3.5">
+                <div className="space-y-6 tight:space-y-3 land:grid land:grid-cols-2 land:items-center land:gap-4 land:space-y-0">
+                  <div className="space-y-6 tight:space-y-3 land:space-y-2">
+                  <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3.5 tight:gap-3 tight:px-3 tight:py-2.5">
                     {pendingPhoto ? (
                       <img src={pendingPhoto} alt="" className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" />
                     ) : (
@@ -844,7 +882,7 @@ export function ClockPage() {
                         {employee.employeeNumber} · {employee.position}
                       </p>
                     </div>
-                    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-500 shadow-xs">
+                    <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-500 shadow-xs tight:hidden">
                       {(() => {
                         const Icon = METHOD_META[method].Icon
                         return <Icon className="h-3.5 w-3.5" />
@@ -853,8 +891,8 @@ export function ClockPage() {
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center gap-3 py-1 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <div className="flex flex-col items-center gap-3 py-1 text-center tight:gap-1 tight:py-0">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary tight:hidden">
                       {(() => {
                         const Icon = PUNCH_TYPE_ICON[confirmPunch.type]
                         return <Icon className="h-7 w-7" />
@@ -870,10 +908,12 @@ export function ClockPage() {
                       <LiveTime format={(d) => formatTime12(formatClock24(d))} />
                     </p>
                   </div>
+                  </div>
 
+                  <div className="space-y-6 tight:space-y-3 land:space-y-2">
                   <AutoRegisterCountdown seconds={kiosk.autoRegisterSeconds} />
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5 tight:space-y-2 land:space-y-1.5">
                     <Button
                       size="xl"
                       variant="success"
@@ -895,6 +935,7 @@ export function ClockPage() {
                         Es otro movimiento
                       </button>
                     </div>
+                  </div>
                   </div>
                 </div>
               </FlowCard>
@@ -1075,11 +1116,11 @@ export function ClockPage() {
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/[0.08]"
+                className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/[0.08] land:grid land:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
               >
-                <div className="relative overflow-hidden bg-gradient-to-b from-emerald-100 via-emerald-50 to-white px-7 pb-8 pt-10 text-center">
+                <div className="relative overflow-hidden bg-gradient-to-b from-emerald-100 via-emerald-50 to-white px-7 pb-8 pt-10 text-center tight:px-4 tight:pb-4 tight:pt-5 land:flex land:flex-col land:justify-center">
                   <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-[radial-gradient(closest-side,rgba(16,185,129,0.22),transparent)]" />
-                  <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+                  <div className="relative mx-auto flex h-28 w-28 items-center justify-center tight:h-20 tight:w-20 land:h-16 land:w-16">
                     <motion.span
                       initial={{ scale: 0.4, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -1090,22 +1131,22 @@ export function ClockPage() {
                       initial={{ scale: 0.5, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
                       transition={{ delay: 0.1, type: 'spring', stiffness: 320, damping: 16 }}
-                      className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 ring-4 ring-white"
+                      className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 ring-4 ring-white tight:h-14 tight:w-14 land:h-12 land:w-12"
                     >
-                      <Check className="h-11 w-11" strokeWidth={3} />
+                      <Check className="h-11 w-11 tight:h-8 tight:w-8" strokeWidth={3} />
                     </motion.span>
                   </div>
 
-                  <p className="relative mt-5 text-lg font-bold uppercase tracking-wider text-emerald-700 md:text-xl">
+                  <p className="relative mt-5 text-lg font-bold uppercase tracking-wider text-emerald-700 md:text-xl tight:mt-2 tight:text-base">
                     {PUNCH_TYPE_LABEL[lastPunch.type]} registrada
                   </p>
-                  <p className="relative mt-2 font-mono text-6xl font-bold tabular-nums tracking-tight text-slate-900 md:text-7xl">
+                  <p className="relative mt-2 font-mono text-6xl font-bold tabular-nums tracking-tight text-slate-900 md:text-7xl tight:mt-1 tight:text-4xl land:text-3xl">
                     {formatTime12(lastPunch.time)}
                   </p>
-                  <p className="relative mt-2 text-base text-slate-500">{formatLongDate(readClock())}</p>
+                  <p className="relative mt-2 text-base text-slate-500 tight:mt-1 tight:text-sm">{formatLongDate(readClock())}</p>
                 </div>
 
-                <div className="border-t border-slate-100 px-7 pb-7 pt-6">
+                <div className="border-t border-slate-100 px-7 pb-7 pt-6 tight:px-4 tight:pb-4 tight:pt-4 land:border-l land:border-t-0">
                   <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3.5">
                     <Avatar name={employee.fullName} size="xl" className="h-16 w-16 text-lg ring-4 ring-white shadow-sm" />
                     <div className="min-w-0">
@@ -1118,7 +1159,7 @@ export function ClockPage() {
 
                   {/* The photo and, beside it, a small map of where it was made. */}
                   {lastPunch.photo || lastPunch.location ? (
-                    <div className={`mt-3.5 grid gap-3 ${lastPunch.photo && lastPunch.location ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <div className={`mt-3.5 grid gap-3 ${lastPunch.photo && lastPunch.location ? 'grid-cols-2' : 'grid-cols-1'} land:hidden`}>
                       {lastPunch.photo ? (
                         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200">
                           <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-500">
@@ -1163,7 +1204,7 @@ export function ClockPage() {
                     </div>
                   ) : null}
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="mt-4 grid grid-cols-2 gap-3 land:hidden">
                     <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-3">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
                         {(() => {
@@ -1189,15 +1230,19 @@ export function ClockPage() {
                     </div>
                   </div>
 
-                  {lastPunch.location ? <KioskLocationLine location={lastPunch.location} branchName={branch?.name} /> : null}
+                  {lastPunch.location ? (
+                    <div className="land:hidden">
+                      <KioskLocationLine location={lastPunch.location} branchName={branch?.name} />
+                    </div>
+                  ) : null}
 
-                  <Button className="mt-5 w-full text-base" size="xl" onClick={reset}>
+                  <Button className="mt-5 w-full text-base tight:mt-3" size="xl" onClick={reset}>
                     Listo
                   </Button>
                 </div>
 
                 {/* Auto-close countdown */}
-                <div className="h-1 bg-slate-100">
+                <div className="h-1 bg-slate-100 land:col-span-2">
                   <motion.div
                     className="h-full origin-left bg-emerald-500/70"
                     initial={{ scaleX: 1 }}
@@ -1214,7 +1259,7 @@ export function ClockPage() {
         </div>
       </div>
 
-      <p className="pb-4 text-center text-xs text-slate-400">Nexotime · Control de asistencia · {copyrightLine()}</p>
+      <p className="px-4 pb-4 text-center text-xs text-slate-400 land:hidden">Nexotime · Control de asistencia · {copyrightLine()}</p>
       </section>
 
       {/* A device turned into the clock (see LoginPage / ActivationPage) must not keep the factory exit code:
@@ -1280,7 +1325,7 @@ function FlowCard({
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-3 tight:px-4 tight:py-2">
         <button
           type="button"
           onClick={onBack}
@@ -1291,7 +1336,7 @@ function FlowCard({
         </button>
         {title ? <span className="text-[13px] text-slate-500">{title}</span> : null}
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-6 tight:p-3">{children}</div>
     </motion.div>
   )
 }
@@ -1327,10 +1372,10 @@ function SideClock() {
     <>
       <AnalogClock now={now} className="hidden h-56 w-56 lg:block xl:h-64 xl:w-64" />
       <div className="lg:text-center">
-        <p className="whitespace-nowrap font-mono text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl">
+        <p className="whitespace-nowrap font-mono text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl tight:text-2xl">
           {formatClockTime(now)}
         </p>
-        <p className="mt-2 text-sm text-slate-300">{formatLongDate(now)}</p>
+        <p className="mt-2 text-sm text-slate-300 tight:mt-0 tight:text-[11px]">{formatLongDate(now)}</p>
       </div>
     </>
   )
