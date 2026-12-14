@@ -3,9 +3,10 @@ import { Outlet } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import { Sidebar } from '@/components/shared/Sidebar'
-import { NexotimeLogo } from '@/components/shared/Logo'
+import { NexotimeLogo, NexotimeMark } from '@/components/shared/Logo'
 import { BranchSelector } from '@/components/shared/BranchSelector'
 import { NotificationBell } from '@/components/shared/NotificationBell'
+import { ReloadButton } from '@/components/shared/ReloadButton'
 import { PageSkeleton } from '@/components/shared/Loaders'
 import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
 import { SetupGuide } from '@/components/shared/SetupGuide'
@@ -65,8 +66,8 @@ export function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <PanelIdleGuard />
         <InstallAppBanner />
-        <header className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 pt-[env(safe-area-inset-top)] items-center justify-between gap-3 border-b border-border bg-card/80 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="flex h-[calc(4rem+env(safe-area-inset-top))] shrink-0 pt-[env(safe-area-inset-top)] items-center justify-between gap-2 border-b border-border bg-card/80 px-3 backdrop-blur sm:gap-3 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileNav(true)}
@@ -74,11 +75,14 @@ export function AdminLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="lg:hidden">
+            {/* On a phone only the mark: the name would push the branch selector off the screen. */}
+            <NexotimeMark className="shrink-0 sm:hidden" />
+            <div className="hidden sm:block lg:hidden">
               <NexotimeLogo tone="dark" />
             </div>
           </div>
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <ReloadButton />
             <NotificationBell />
             {isEmployee ? null : <BranchSelector />}
           </div>

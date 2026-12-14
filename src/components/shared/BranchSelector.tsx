@@ -23,10 +23,10 @@ export function BranchSelector() {
       trigger={
         <button
           type="button"
-          className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium shadow-xs transition-colors hover:bg-secondary"
+          className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 sm:gap-2 sm:px-3 text-sm font-medium shadow-xs transition-colors hover:bg-secondary"
         >
           <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <span className="max-w-[92px] truncate sm:max-w-[160px]">{current}</span>
+          <span className="max-w-[20vw] truncate sm:max-w-[160px]">{current}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
       }
