@@ -37,7 +37,7 @@ import { MiniMap } from '@/components/shared/MiniMap'
 import { ColorStrip, PUBLIC_VARS } from '@/components/shared/PublicChrome'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useLightTheme } from '@/hooks/useLightTheme'
-import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, canRegisterPunch, presenceOf, weekdayFromISO } from '@/lib/attendance'
+import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, canRegisterPunch, presenceOf, weekdayFromISO, entryWarning } from '@/lib/attendance'
 import { PUNCH_ORDER } from '@/lib/dayEdit'
 import { faceCandidates } from '@/lib/face'
 import { formatDistance } from '@/lib/geo'
@@ -748,7 +748,7 @@ function HistoryPanel({ state }: { state: PortalState }) {
                   return (
                     <div key={type} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-2 py-1.5 sm:flex-col sm:items-start">
                       <span className="text-[11px] text-muted-foreground">{PUNCH_TYPE_LABEL[type]}</span>
-                      <PunchPill type={type} time={punch?.time} edited={punch?.edited} className="min-w-[4.75rem]" />
+                      <PunchPill type={type} time={punch?.time} edited={punch?.edited} warning={type === 'entry' ? entryWarning(r, state.schedule, state.company.attendanceSettings) : undefined} className="min-w-[4.75rem]" />
                     </div>
                   )
                 })}

@@ -334,6 +334,16 @@ export function describeStatus(
   return shown(record.status)
 }
 
+/** Set when the entry was not a good one, so its hour is not painted green. */
+export function entryWarning(
+  record: AttendanceRecord,
+  schedule: Schedule | undefined,
+  settings: AttendanceSettings,
+): string | undefined {
+  const shown = describeStatus(record, schedule, settings)
+  return ['late', 'off_schedule', 'rest_worked'].includes(shown.key) ? shown.label : undefined
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Clock: what should this employee punch next?                               */
 /* -------------------------------------------------------------------------- */
