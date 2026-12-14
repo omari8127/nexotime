@@ -145,7 +145,9 @@ export function App() {
               </OnboardingGate>
             }
           >
-            <Route path="/" element={guard('dashboard.view', <DashboardPage />)} />
+            {/* The bare address still works: it goes on to the panel (after the sign-in check above). */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={guard('dashboard.view', <DashboardPage />)} />
             <Route path="/soporte" element={<SupportPage />} />
             <Route path="/mi-asistencia" element={guard('self.view', <MyAttendancePage />)} />
             <Route path="/empleados" element={guard('employees.view', <EmployeesPage />)} />

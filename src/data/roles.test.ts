@@ -19,7 +19,7 @@ describe('cuenta dedicada del reloj checador', () => {
   it('al abrir la app cae en el reloj, nunca en el panel', () => {
     expect(homePathFor('kiosk')).toBe('/clock')
     expect(homePathFor('employee')).toBe('/mi-asistencia')
-    expect(homePathFor('admin')).toBe('/')
+    expect(homePathFor('admin')).toBe('/dashboard')
   })
 
   it('no cuenta como personal del panel', () => {

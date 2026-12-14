@@ -34,7 +34,7 @@ export function OnboardingPage() {
     updateSettings({ entryToleranceMinutes: tolerance }, currentUser)
     completeOnboarding()
     toast.success('Configuración guardada', 'Tu empresa está lista.')
-    navigate('/')
+    navigate('/dashboard')
   }
 
   return (
@@ -182,7 +182,7 @@ export function OnboardingPage() {
           type="button"
           onClick={() => {
             completeOnboarding()
-            navigate('/')
+            navigate('/dashboard')
           }}
           className="mx-auto mt-4 block text-sm text-muted-foreground hover:text-foreground"
         >

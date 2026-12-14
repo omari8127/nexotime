@@ -112,7 +112,7 @@ export const isStaffRole = (role: RoleKey): boolean => role !== 'employee' && ro
 
 /** Pantalla de inicio de cada rol. */
 export const homePathFor = (role: RoleKey): string =>
-  role === 'employee' ? '/mi-asistencia' : role === 'kiosk' ? '/clock' : '/'
+  role === 'employee' ? '/mi-asistencia' : role === 'kiosk' ? '/clock' : '/dashboard'
 
 export function can(role: RoleKey, permission: Permission): boolean {
   return ROLES[role]?.permissions.includes(permission) ?? false

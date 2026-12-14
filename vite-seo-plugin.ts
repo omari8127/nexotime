@@ -8,6 +8,7 @@ const PRIVATE = [
   '/clock',
   '/onboarding',
   '/mi-asistencia',
+  '/dashboard',
   '/empleados',
   '/asistencia',
   '/incidencias',

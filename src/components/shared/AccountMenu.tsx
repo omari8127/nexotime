@@ -66,7 +66,7 @@ export function AccountMenu({ className }: { className?: string }) {
         {home !== '/clock' ? (
           <DropdownItem onSelect={() => navigate(home)}>
             <LayoutDashboard />
-            {home === '/' ? 'Ir al panel de administración' : 'Ir a mi asistencia'}
+            {home === '/dashboard' ? 'Ir al panel de administración' : 'Ir a mi asistencia'}
           </DropdownItem>
         ) : null}
         {user.role !== 'employee' ? (

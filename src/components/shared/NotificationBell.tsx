@@ -53,7 +53,7 @@ export function NotificationBell() {
       {alerts.length > 0 ? (
         <>
           <DropdownSeparator />
-          <DropdownItem onSelect={() => navigate('/')}>Ver todo en el Dashboard</DropdownItem>
+          <DropdownItem onSelect={() => navigate('/dashboard')}>Ver todo en el Dashboard</DropdownItem>
         </>
       ) : null}
     </Dropdown>

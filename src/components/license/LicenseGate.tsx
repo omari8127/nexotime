@@ -97,7 +97,7 @@ function ActivationScreen() {
         type="button"
         onClick={() => {
           completeOnboarding()
-          navigate('/')
+          navigate('/dashboard')
         }}
         className="mt-5 w-full text-center text-[13px] text-muted-foreground hover:text-foreground"
       >

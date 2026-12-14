@@ -27,7 +27,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/mi-asistencia', label: 'Mi asistencia', icon: CalendarDays, permission: 'self.view' },
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
   { to: '/empleados', label: 'Empleados', icon: Users, permission: 'employees.view' },
   { to: '/asistencia', label: 'Asistencia', icon: ClipboardList, permission: 'attendance.view' },
   { to: '/incidencias', label: 'Incidencias', icon: FileWarning, permission: 'incidencias.view' },
