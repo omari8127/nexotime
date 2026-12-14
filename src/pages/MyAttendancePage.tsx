@@ -38,6 +38,7 @@ import {
   scheduleDayFor,
   weekdayFromISO,
 } from '@/lib/attendance'
+import { workDateFor } from '@/lib/shift'
 import { formatClock24, formatDuration, formatShortDate, formatTime12, cn } from '@/lib/utils'
 import { JUSTIFYING_TYPES } from '@/data/incidencias'
 import type { AttendanceRecord, PunchType } from '@/types'
@@ -124,7 +125,9 @@ export function MyAttendancePage() {
   )
   const recordByDate = useMemo(() => new Map(mine.map((r) => [r.date, r])), [mine])
 
-  const todayRecord = recordByDate.get(today)
+  // Yesterday while a night shift that started then is still going.
+  const workDate = workDateFor({ today, now: formatClock24(now), records: mine, schedule })
+  const todayRecord = recordByDate.get(workDate)
   const presence = presenceOf(todayRecord?.punches)
 
   const [year, monthIndex] = month.split('-').map(Number)
@@ -192,7 +195,7 @@ export function MyAttendancePage() {
         type,
         time: formatClock24(now),
         method: 'app',
-        date: today,
+        date: workDate,
       })
       toast.success(`${PUNCH_TYPE_LABEL[type]} registrada`, formatTime12(formatClock24(now)))
     } catch (e) {

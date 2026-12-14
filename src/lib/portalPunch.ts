@@ -2,7 +2,8 @@
  * Builds the day's record for a movement registered from the employee portal, with the very same
  * rules the reloj checador uses. Pure: the portal sends the result to the server, which checks it again.
  */
-import { canRegisterPunch, recomputeRecord, validatePunchSequence } from '@/lib/attendance'
+import { canRegisterPunch, recomputeRecord, validatePunchSequence, weekdayFromISO } from '@/lib/attendance'
+import { allowsNextDay, inShiftOrder } from '@/lib/shift'
 import { resolveKiosk } from '@/lib/kiosk'
 import type { AttendanceRecord, AttendanceSettings, Employee, Punch, Schedule } from '@/types'
 
@@ -21,10 +22,11 @@ export function buildPortalPunch(input: {
   })
   if (blocked) throw new Error(blocked)
 
-  const punches = [...(existing?.punches.filter((p) => p.type !== punch.type) ?? []), punch].sort((a, b) =>
-    a.time.localeCompare(b.time),
-  )
-  const inconsistent = validatePunchSequence(punches)
+  const punches = inShiftOrder([...(existing?.punches.filter((p) => p.type !== punch.type) ?? []), punch])
+  const day = schedule.days.find((d) => d.weekday === weekdayFromISO(existing?.date ?? today))
+  // A movement made after midnight on a record that is still open closes that shift.
+  const afterMidnight = !!existing && punch.time < '05:00'
+  const inconsistent = validatePunchSequence(punches, afterMidnight || allowsNextDay(punches, day, existing?.punches))
   if (inconsistent) throw new Error(inconsistent)
 
   const base: AttendanceRecord = existing ?? {

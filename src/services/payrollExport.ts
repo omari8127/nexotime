@@ -18,6 +18,7 @@ export interface PayrollExportInput {
   /** With both, each day says the same as on screen ("Salida anticipada"…). */
   schedules?: Schedule[]
   settings?: AttendanceSettings
+  today?: string
   incidencias: Incidencia[]
   /** Set when the period is closed (and not reopened). */
   period?: PayrollPeriod
@@ -108,7 +109,7 @@ export function buildPayrollSheets(input: PayrollExportInput): WorkbookPayload[]
           lateMinutes: r.lateMinutes,
           overtime: hoursDecimal(r.overtimeMinutes),
           status: input.settings
-            ? describeStatus(r, input.schedules?.find((s) => s.id === r.scheduleId), input.settings).label
+            ? describeStatus(r, input.schedules?.find((s) => s.id === r.scheduleId), input.settings, input.today).label
             : STATUS_LABEL[r.status],
           note: r.note ?? '',
         }

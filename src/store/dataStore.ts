@@ -48,6 +48,7 @@ import {
   validatePunchSequence,
   weekdayFromISO,
 } from '@/lib/attendance'
+import { allowsNextDay, inShiftOrder } from '@/lib/shift'
 import { formatTime12 } from '@/lib/utils'
 import { applyDayEdit, type DayTimes } from '@/lib/dayEdit'
 import { toast } from '@/components/ui/toast'
@@ -411,10 +412,11 @@ export const useDataStore = create<DataState>((set, get) => {
     const punches = [
       ...(existing?.punches.filter((p) => p.type !== type) ?? []),
       { type, time, method: 'manual' as const, edited: true, photoEvidence: existing?.punches.find((p) => p.type === type)?.photoEvidence },
-    ].sort((a, b) => a.time.localeCompare(b.time))
-
-    const invalid = validatePunchSequence(punches)
+    ]
+    const day = schedule.days.find((d) => d.weekday === weekdayFromISO(date))
+    const invalid = validatePunchSequence(inShiftOrder(punches), allowsNextDay(punches, day, existing?.punches))
     if (invalid) return { error: invalid }
+    punches.sort((a, b) => a.time.localeCompare(b.time))
 
     const base: AttendanceRecord = existing ?? {
       id: nextId(),
@@ -852,10 +854,13 @@ export const useDataStore = create<DataState>((set, get) => {
         photoEvidence: input.photoEvidence,
       }
 
-      const nextPunches = [...(record?.punches.filter((p) => p.type !== input.type) ?? []), punch].sort(
-        (a, b) => a.time.localeCompare(b.time),
+      const nextPunches = inShiftOrder([...(record?.punches.filter((p) => p.type !== input.type) ?? []), punch])
+      // A date before today means this movement closes a shift that began yesterday.
+      const day = schedule.days.find((d) => d.weekday === weekdayFromISO(date))
+      const inconsistent = validatePunchSequence(
+        nextPunches,
+        date < getToday(state.mode) || allowsNextDay(nextPunches, day, record?.punches),
       )
-      const inconsistent = validatePunchSequence(nextPunches)
       if (inconsistent) throw new PunchError(inconsistent)
 
       if (!record) {
@@ -874,14 +879,14 @@ export const useDataStore = create<DataState>((set, get) => {
           overtimeMinutes: 0,
           missingMinutes: 0,
         }
-        record = recomputeRecord(base, schedule, state.company.attendanceSettings, getToday(state.mode))
+        record = recomputeRecord(base, schedule, state.company.attendanceSettings, date)
 
       } else {
         const updated = recomputeRecord(
           { ...record, punches: nextPunches },
           schedule,
           state.company.attendanceSettings,
-          getToday(state.mode),
+          date,
         )
         record = updated
 
@@ -944,7 +949,8 @@ export const useDataStore = create<DataState>((set, get) => {
       if (closed) return { error: closedPeriodMessage(closed) }
 
       const existing = state.attendance.find((r) => r.employeeId === employeeId && r.date === date)
-      const result = applyDayEdit(existing?.punches ?? [], times)
+      const planned = scheduleOf(state.schedules, employee.scheduleId).days.find((d) => d.weekday === weekdayFromISO(date))
+      const result = applyDayEdit(existing?.punches ?? [], times, planned)
       if ('error' in result) return result
       if (result.changes.length === 0) return { error: 'No cambiaste ninguna hora.' }
 
@@ -1064,7 +1070,12 @@ export const useDataStore = create<DataState>((set, get) => {
         ...(existing?.punches.filter((p) => p.type !== input.type) ?? []),
         { type: input.type, time: input.time, method: 'manual' as const },
       ]
-      const invalid = validatePunchSequence(proposed)
+      const theirSchedule = state.schedules.find((x) => x.id === employee.scheduleId)
+      const thatDay = theirSchedule?.days.find((d) => d.weekday === weekdayFromISO(input.date))
+      const invalid = validatePunchSequence(
+        inShiftOrder(proposed),
+        allowsNextDay(proposed, thatDay, existing?.punches),
+      )
       if (invalid) return invalid
 
       const created: CorrectionRequest = {

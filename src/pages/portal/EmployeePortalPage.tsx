@@ -38,6 +38,7 @@ import { ColorStrip, PUBLIC_VARS } from '@/components/shared/PublicChrome'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { useLightTheme } from '@/hooks/useLightTheme'
 import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, canRegisterPunch, presenceOf, weekdayFromISO, entryWarning } from '@/lib/attendance'
+import { workDateFor } from '@/lib/shift'
 import { PUNCH_ORDER } from '@/lib/dayEdit'
 import { faceCandidates } from '@/lib/face'
 import { formatDistance } from '@/lib/geo'
@@ -195,7 +196,14 @@ export function EmployeePortalPage() {
   }
 
   const { employee, company } = state
-  const todayRecord = state.attendance.find((r) => r.date === state.today)
+  // Yesterday while a night shift that started then is still going.
+  const workDate = workDateFor({
+    today: state.today,
+    now: formatClock24(now()),
+    records: state.attendance,
+    schedule: state.schedule,
+  })
+  const todayRecord = state.attendance.find((r) => r.date === workDate)
   const kiosk = resolveKiosk(company.attendanceSettings)
   const enrolled = faceCandidates([employee]).length > 0
   // Where they are against their branch's allowed zone: the database checks it again on every punch.
@@ -211,19 +219,21 @@ export function EmployeePortalPage() {
       let current = state
       let saved: AttendanceRecord | undefined
       for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+        const time = formatClock24(now())
+        const date = workDateFor({ today: current.today, now: time, records: current.attendance, schedule: current.schedule })
         const record = buildPortalPunch({
-          existing: current.attendance.find((r) => r.date === current.today),
+          existing: current.attendance.find((r) => r.date === date),
           employee,
           schedule: current.schedule,
           settings: current.company.attendanceSettings,
           punch: {
             type,
-            time: formatClock24(now()),
+            time,
             method: 'app',
             photoEvidence: { id: photo.id, capturedAt: photo.capturedAt },
             location: location ? portalPunchLocation(location, zoneCheck) : undefined,
           },
-          today: current.today,
+          today: date,
         })
         try {
           saved = await portalApi.punch(token, record, photo)
@@ -709,6 +719,7 @@ function HistoryPanel({ state }: { state: PortalState }) {
     () => [...state.attendance].filter((r) => r.punches.length > 0).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 31),
     [state.attendance],
   )
+  const nowClock = formatClock24(inTimezone(new Date(), state.company.timezone))
   const month = state.today.slice(0, 7)
   const inMonth = records.filter((r) => r.date.startsWith(month))
   const worked = inMonth.reduce((n, r) => n + r.workedMinutes, 0)
@@ -740,7 +751,7 @@ function HistoryPanel({ state }: { state: PortalState }) {
                 <p className="text-sm font-semibold">
                   {WEEKDAY_LABEL[weekdayFromISO(r.date)]} <span className="font-normal text-muted-foreground">{formatShortDate(r.date)}</span>
                 </p>
-                <AttendanceStatusBadge record={r} schedule={state.schedule} settings={state.company.attendanceSettings} />
+                <AttendanceStatusBadge record={r} schedule={state.schedule} settings={state.company.attendanceSettings} todayISO={state.today} />
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {PUNCH_ORDER.map((type) => {
@@ -754,7 +765,8 @@ function HistoryPanel({ state }: { state: PortalState }) {
                 })}
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {r.date === state.today && !r.punches.some((p) => p.type === 'exit')
+                {workDateFor({ today: state.today, now: nowClock, records: [r], schedule: state.schedule }) === r.date &&
+                !r.punches.some((p) => p.type === 'exit')
                   ? 'Jornada en curso'
                   : `${compactDuration(r.workedMinutes)} h trabajadas`}
                 {r.lateMinutes > 0 ? ` · retardo de ${r.lateMinutes} min` : ''}

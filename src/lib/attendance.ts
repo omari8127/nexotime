@@ -13,6 +13,16 @@ import type {
   Weekday,
 } from '@/types'
 import { formatTime12, toMinutes } from '@/lib/utils'
+import {
+  DAY_MINUTES,
+  MAX_SHIFT_MINUTES,
+  crossesMidnight,
+  entryMinute,
+  inShiftOrder,
+  minutesBetween,
+  previousDate,
+  scheduledExitMinute,
+} from '@/lib/shift'
 import { DEMO_TODAY } from '@/data/catalog'
 
 export const WEEKDAY_ORDER: Weekday[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
@@ -55,12 +65,12 @@ export function calculateWorkedHours(punches: Punch[]): number {
   const exit = punch(punches, 'exit')
   if (!entry || !exit) return 0
 
-  let worked = toMinutes(exit.time) - toMinutes(entry.time)
+  let worked = minutesBetween(entry.time, exit.time)
 
   const lunchOut = punch(punches, 'lunch_out')
   const lunchIn = punch(punches, 'lunch_in')
   if (lunchOut && lunchIn) {
-    worked -= toMinutes(lunchIn.time) - toMinutes(lunchOut.time)
+    worked -= minutesBetween(lunchOut.time, lunchIn.time)
   }
 
   return Math.max(0, worked)
@@ -69,9 +79,9 @@ export function calculateWorkedHours(punches: Punch[]): number {
 /** Scheduled minutes for a single day (entry→exit minus scheduled lunch). */
 export function scheduledMinutesForDay(day: ScheduleDay | undefined): number {
   if (!day || !day.enabled) return 0
-  let total = toMinutes(day.exit) - toMinutes(day.entry)
+  let total = minutesBetween(day.entry, day.exit)
   if (day.lunchOut && day.lunchIn) {
-    total -= toMinutes(day.lunchIn) - toMinutes(day.lunchOut)
+    total -= minutesBetween(day.lunchOut, day.lunchIn)
   }
   return Math.max(0, total)
 }
@@ -88,9 +98,13 @@ export function calculateLateMinutes(
   actualEntry: ClockTime | undefined,
   scheduledEntry: ClockTime | undefined,
   toleranceMinutes: number,
+  /** Only matters for a night shift: it tells an arrival after midnight apart from a very early one. */
+  scheduledExit?: ClockTime,
 ): number {
   if (!actualEntry || !scheduledEntry) return 0
-  const diff = toMinutes(actualEntry) - toMinutes(scheduledEntry)
+  let diff = toMinutes(actualEntry) - toMinutes(scheduledEntry)
+  const overnight = !!scheduledExit && toMinutes(scheduledExit) < toMinutes(scheduledEntry)
+  if (overnight && toMinutes(actualEntry) < toMinutes(scheduledExit)) diff += DAY_MINUTES
   if (diff <= toleranceMinutes) return 0
   return diff
 }
@@ -250,6 +264,7 @@ export function recomputeRecord(
     entry?.time,
     day?.entry,
     settings.entryToleranceMinutes,
+    day?.enabled ? day.exit : undefined,
   )
   const overtimeMinutes = calculateOvertime(
     workedMinutes,
@@ -280,7 +295,13 @@ export function recomputeRecord(
 /*  What a day is called on screen and in the files                            */
 /* -------------------------------------------------------------------------- */
 
-export type ShownStatusKey = AttendanceStatus | 'rest_worked' | 'off_schedule' | 'early_exit' | 'long_lunch'
+export type ShownStatusKey =
+  | AttendanceStatus
+  | 'rest_worked'
+  | 'off_schedule'
+  | 'early_exit'
+  | 'long_lunch'
+  | 'no_exit'
 
 export interface ShownStatus {
   key: ShownStatusKey
@@ -299,6 +320,7 @@ const SHOWN: Record<ShownStatusKey, Omit<ShownStatus, 'key'>> = {
   off_schedule: { label: 'Fuera de horario', tone: 'warning' },
   early_exit: { label: 'Salida anticipada', tone: 'warning' },
   long_lunch: { label: 'Comida excedida', tone: 'warning' },
+  no_exit: { label: 'Sin salida', tone: 'warning' },
 }
 
 /** Arriving more than this before the shift is not "on time": it is another moment of the day. */
@@ -313,18 +335,20 @@ export function describeStatus(
   record: AttendanceRecord,
   schedule: Schedule | undefined,
   settings: AttendanceSettings,
+  /** Given, a past day that was never closed says so instead of keeping the "Presente" it had while open. */
+  todayISO?: string,
 ): ShownStatus {
   const shown = (key: ShownStatusKey): ShownStatus => ({ key, ...SHOWN[key] })
   const entry = punch(record.punches, 'entry')
   if (!entry || !schedule) return shown(record.status)
   const day = scheduleDayFor(schedule, weekdayFromISO(record.date))
+  if (todayISO && !punch(record.punches, 'exit') && isDayOver(record.date, day, todayISO)) return shown('no_exit')
   if (!day?.enabled) return shown('rest_worked')
   if (record.status === 'absent' || record.status === 'incomplete') return shown(record.status)
 
-  const at = toMinutes(entry.time)
+  const at = entryMinute(entry.time, day)
   const from = toMinutes(day.entry)
-  const to = toMinutes(day.exit)
-  // A shift that crosses midnight is left alone: its hours cannot be compared this way.
+  const to = scheduledExitMinute(day)
   if (to > from && (at >= to || from - at > EARLY_ARRIVAL_LIMIT_MINUTES)) return shown('off_schedule')
   if (record.status === 'late') return shown('late')
 
@@ -332,6 +356,11 @@ export function describeStatus(
   if (flags.earlyLeaveMinutes > 0) return shown('early_exit')
   if (flags.lunchExcessMinutes > 0) return shown('long_lunch')
   return shown(record.status)
+}
+
+/** A night shift that started yesterday may still be going: it is only over the day after. */
+function isDayOver(date: string, day: ScheduleDay | undefined, todayISO: string): boolean {
+  return date < (crossesMidnight(day) ? previousDate(todayISO) : todayISO)
 }
 
 /** Set when the entry was not a good one, so its hour is not painted green. */
@@ -399,15 +428,24 @@ export function detectNextPunch(punches: Punch[], trackLunch: boolean): NextPunc
  * entrada < salida a comida < regreso < salida, and no comida/salida without
  * their predecessor. Returns a human-readable Spanish message, or null if OK.
  */
-export function validatePunchSequence(punches: Punch[]): string | null {
+export function validatePunchSequence(
+  punches: Punch[],
+  /** A night shift (or one that ran past midnight): an hour earlier than the entry is the next day. */
+  overnight = false,
+): string | null {
+  const start = overnight ? punches.find((x) => x.type === 'entry') : undefined
   const t = (type: Punch['type']) => {
     const p = punches.find((x) => x.type === type)
-    return p ? toMinutes(p.time) : undefined
+    if (!p) return undefined
+    return start ? toMinutes(start.time) + minutesBetween(start.time, p.time) : toMinutes(p.time)
   }
   const entry = t('entry')
   const lunchOut = t('lunch_out')
   const lunchIn = t('lunch_in')
   const exit = t('exit')
+
+  if (start && punches.some((p) => p.time < start.time && minutesBetween(start.time, p.time) > MAX_SHIFT_MINUTES))
+    return `Entre la entrada y ese movimiento hay más de ${MAX_SHIFT_MINUTES / 60} horas. Revisa las horas.`
 
   if (lunchOut !== undefined && entry === undefined) return 'La salida a comida requiere una entrada previa.'
   if (lunchIn !== undefined && lunchOut === undefined) return 'El regreso de comida requiere haber iniciado la comida.'
@@ -440,9 +478,9 @@ export function canRegisterPunch(
 ): string | null {
   const find = (x: Punch['type']) => punches.find((p) => p.type === x)
   if (gap && gap.minutes > 0 && punches.length > 0) {
-    const last = Math.max(...punches.map((p) => toMinutes(p.time)))
-    const wait = gap.minutes - (toMinutes(gap.now) - last)
-    if (wait > 0 && toMinutes(gap.now) >= last) {
+    const last = inShiftOrder(punches)[punches.length - 1]
+    const wait = gap.minutes - minutesBetween(last.time, gap.now)
+    if (wait > 0) {
       return `Acabas de registrar. Espera ${wait} ${wait === 1 ? 'minuto' : 'minutos'} para volver a checar.`
     }
   }
@@ -475,7 +513,7 @@ export function lunchMinutes(punches: Punch[]): number {
   const out = punch(punches, 'lunch_out')
   const back = punch(punches, 'lunch_in')
   if (!out || !back) return 0
-  return Math.max(0, toMinutes(back.time) - toMinutes(out.time))
+  return minutesBetween(out.time, back.time)
 }
 
 export interface RecordFlags {
@@ -510,19 +548,20 @@ export function getRecordFlags(
 
   let earlyLeaveMinutes = 0
   if (exit && day?.enabled) {
-    const diff = toMinutes(day.exit) - toMinutes(exit.time)
+    const left = entry ? entryMinute(entry.time, day) + minutesBetween(entry.time, exit.time) : toMinutes(exit.time)
+    const diff = scheduledExitMinute(day) - left
     if (diff > tolerance) earlyLeaveMinutes = diff
   }
 
   const actualLunch = lunchMinutes(record.punches)
   let lunchExcessMinutes = 0
   if (actualLunch > 0 && day?.enabled && day.lunchOut && day.lunchIn) {
-    const planned = toMinutes(day.lunchIn) - toMinutes(day.lunchOut)
+    const planned = minutesBetween(day.lunchOut, day.lunchIn)
     const diff = actualLunch - planned
     if (diff > tolerance) lunchExcessMinutes = diff
   }
 
-  const dayClosed = record.date < todayISO
+  const dayClosed = isDayOver(record.date, day, todayISO)
   return {
     earlyLeaveMinutes,
     lunchExcessMinutes,

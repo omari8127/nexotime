@@ -11,6 +11,7 @@ import { useDataStore } from '@/store/dataStore'
 import { useScopedData } from '@/hooks/useScopedData'
 import { useToday } from '@/hooks/useToday'
 import { PUNCH_ORDER, applyDayEdit, dayTimesOf, type DayTimes } from '@/lib/dayEdit'
+import { crossesMidnight } from '@/lib/shift'
 import { PUNCH_STYLE } from '@/lib/punchStyle'
 import { scheduleDayFor, weekdayFromISO } from '@/lib/attendance'
 import { cn, formatLongDate, formatTime12 } from '@/lib/utils'
@@ -73,10 +74,10 @@ export function DayEditDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, employeeId, date])
 
-  const preview = useMemo(() => applyDayEdit(record?.punches ?? [], times), [record, times])
-  const dirty = !('error' in preview) && preview.changes.length > 0
   const schedule = schedules.find((s) => s.id === employee?.scheduleId)
   const planned = schedule && day ? scheduleDayFor(schedule, weekdayFromISO(day)) : undefined
+  const preview = useMemo(() => applyDayEdit(record?.punches ?? [], times, planned), [record, times, planned])
+  const dirty = !('error' in preview) && preview.changes.length > 0
   /** The hour proposed when adding a movement: the one in the person's schedule for that day. */
   const suggested: Record<PunchType, string> = {
     entry: planned?.entry ?? '09:00',
@@ -254,6 +255,7 @@ export function DayEditDialog({
               <Clock3 className="h-3.5 w-3.5" />
               Horario de ese día: {formatTime12(planned.entry)} a {formatTime12(planned.exit)}
               {planned.lunchOut && planned.lunchIn ? ` · comida ${formatTime12(planned.lunchOut)} a ${formatTime12(planned.lunchIn)}` : ''}
+              {crossesMidnight(planned) ? ' · turno nocturno: las horas menores que la entrada son del día siguiente' : ''}
             </p>
           ) : null}
 

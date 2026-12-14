@@ -10,6 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { describeStatus } from '@/lib/attendance'
 import { useDataStore } from '@/store/dataStore'
+import { useToday } from '@/hooks/useToday'
 import { CORRECTION_STATUS_META, INCIDENCIA_META, INCIDENCIA_STATUS_META } from '@/data/incidencias'
 import type {
   AttendanceRecord,
@@ -28,14 +29,17 @@ export function AttendanceStatusBadge({
   record,
   schedule,
   settings,
+  todayISO,
 }: {
   record: AttendanceRecord
   schedule?: Schedule
   settings?: AttendanceSettings
+  todayISO?: string
 }) {
   const stored = useDataStore((s) => s.schedules.find((x) => x.id === record.scheduleId))
   const companySettings = useDataStore((s) => s.company.attendanceSettings)
-  const s = describeStatus(record, schedule ?? stored, settings ?? companySettings)
+  const today = useToday()
+  const s = describeStatus(record, schedule ?? stored, settings ?? companySettings, todayISO ?? today)
   return (
     <Badge variant={s.tone} className="gap-1.5">
       <span className="h-1.5 w-1.5 rounded-full bg-current" />

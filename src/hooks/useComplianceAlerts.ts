@@ -1,3 +1,6 @@
+import { describeStatus } from '@/lib/attendance'
+import { previousDate } from '@/lib/shift'
+import { useDataStore } from '@/store/dataStore'
 import { useMemo } from 'react'
 import { usePermissions, useScopedData } from '@/hooks/useScopedData'
 import { calculateWeeklyHours } from '@/lib/attendance'
@@ -28,6 +31,8 @@ const formatDateShort = (iso: string) =>
  */
 export function useComplianceAlerts(limit = 5): ComplianceAlert[] {
   const { employees, attendance, corrections, incidencias } = useScopedData()
+  const schedules = useDataStore((s) => s.schedules)
+  const settings = useDataStore((s) => s.company.attendanceSettings)
   const { can } = usePermissions()
   const today = useToday()
   const canReviewCorrections = can('corrections.review')
@@ -36,7 +41,8 @@ export function useComplianceAlerts(limit = 5): ComplianceAlert[] {
 
   return useMemo(() => {
     const week = weekDates(today)
-    const recent = week[0] // lunes de la semana actual
+    // Desde el lunes; y al menos anteayer, para no perder el domingo cuando hoy es lunes.
+    const recent = [week[0], previousDate(previousDate(today))].sort()[0]
     const out: ComplianceAlert[] = []
     if (!isStaff) return out
 
@@ -78,12 +84,14 @@ export function useComplianceAlerts(limit = 5): ComplianceAlert[] {
       const lates = recs.filter((r) => r.status === 'late').length
       const ot = recs.reduce((a, r) => a + r.overtimeMinutes, 0)
       const weeklyForEmp = calculateWeeklyHours(recs, 40)
+      const schedule = schedules.find((s) => s.id === emp.scheduleId)
+      // A day whose exit never came keeps its stored "present": it is found by looking at it again.
       const incompleteYesterday = attendance.find(
         (r) =>
           r.employeeId === emp.id &&
-          r.status === 'incomplete' &&
           r.date < today &&
-          r.date >= recent,
+          r.date >= recent &&
+          ['incomplete', 'no_exit'].includes(describeStatus(r, schedule, settings, today).key),
       )
 
       if (weeklyForEmp.exceedsLegalLimit) {
@@ -133,5 +141,5 @@ export function useComplianceAlerts(limit = 5): ComplianceAlert[] {
       }
     }
     return out.slice(0, limit)
-  }, [employees, attendance, corrections, incidencias, limit, today, isStaff, canReviewCorrections, canReviewIncidencias])
+  }, [employees, attendance, corrections, incidencias, limit, today, isStaff, canReviewCorrections, canReviewIncidencias, schedules, settings])
 }

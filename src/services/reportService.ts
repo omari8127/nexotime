@@ -15,8 +15,9 @@ import {
   weekdayFromISO,
 } from '@/lib/attendance'
 import { INCIDENCIA_META, INCIDENCIA_STATUS_META, findIncidencia } from '@/data/incidencias'
-import { formatDuration, formatTime12, toMinutes } from '@/lib/utils'
+import { formatDuration, formatTime12 } from '@/lib/utils'
 import { holidayOn } from '@/lib/holidays'
+import { minutesBetween } from '@/lib/shift'
 import { weekDates } from '@/lib/week'
 import type { SheetColumn } from '@/services/exportService'
 
@@ -314,7 +315,7 @@ export function buildReport(type: ReportType, ctx: ReportContext): ReportResult 
         const recs = inRange.filter((r) => r.employeeId === e.id)
         return missingDays(e, schedule, recs, ctx).map((date) => {
           const day = schedule ? scheduleDayFor(schedule, weekdayFromISO(date)) : undefined
-          const minutes = day ? toMinutes(day.exit) - toMinutes(day.entry) : 0
+          const minutes = day ? minutesBetween(day.entry, day.exit) : 0
           return {
             employee: e.fullName,
             number: e.employeeNumber,
@@ -396,7 +397,7 @@ export function buildReport(type: ReportType, ctx: ReportContext): ReportResult 
         early: flags && flags.earlyLeaveMinutes ? `${flags.earlyLeaveMinutes} min` : '—',
         late: r.lateMinutes ? `${r.lateMinutes} min` : '—',
         status: ctx.settings
-          ? describeStatus(r, ctx.schedules.find((s) => s.id === r.scheduleId), ctx.settings).label
+          ? describeStatus(r, ctx.schedules.find((s) => s.id === r.scheduleId), ctx.settings, ctx.todayISO).label
           : STATUS_LABEL[r.status],
       }
     }),

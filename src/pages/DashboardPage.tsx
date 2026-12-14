@@ -35,6 +35,7 @@ import {
   PUNCH_TYPE_LABEL,
   weekdayFromISO,
 } from '@/lib/attendance'
+import { previousDate, punchDate, workDateFor } from '@/lib/shift'
 import { formatDuration, formatLongDate, formatTime12, greeting, toMinutes } from '@/lib/utils'
 import { useToday } from '@/hooks/useToday'
 import { findIncidencia } from '@/data/incidencias'
@@ -59,8 +60,17 @@ export function DashboardPage() {
     const todayRecords = attendance.filter((r) => r.date === today)
     const present = todayRecords.filter((r) => r.punches.some((p) => p.type === 'entry'))
     const late = todayRecords.filter((r) => r.status === 'late')
-    const working = todayRecords.filter((r) => presenceOf(r.punches) === 'working')
-    const onLunch = todayRecords.filter((r) => presenceOf(r.punches) === 'lunch')
+    // Night shifts that started yesterday and are not over are still working.
+    const yesterday = previousDate(today)
+    const clock = `${String(Math.floor(nowMinutes / 60)).padStart(2, '0')}:${String(nowMinutes % 60).padStart(2, '0')}`
+    const stillOn = attendance.filter(
+      (r) =>
+        r.date === yesterday &&
+        workDateFor({ today, now: clock, records: [r], schedule: scheduleById.get(r.scheduleId) }) === yesterday,
+    )
+    const onShift = [...todayRecords, ...stillOn]
+    const working = onShift.filter((r) => presenceOf(r.punches) === 'working')
+    const onLunch = onShift.filter((r) => presenceOf(r.punches) === 'lunch')
     const earlyLeaves = todayRecords.filter(
       (r) =>
         getRecordFlags(r, scheduleById.get(r.scheduleId), company.attendanceSettings, today)
@@ -105,22 +115,26 @@ export function DashboardPage() {
 
   const activity = useMemo(() => {
     const empById = new Map(employees.map((e) => [e.id, e]))
+    const yesterday = previousDate(today)
+    const scheduleById = new Map(schedules.map((s) => [s.id, s]))
     return attendance
-      .filter((r) => r.date === today)
-      .flatMap((r) =>
-        r.punches.map((p) => ({
+      .filter((r) => r.date === today || r.date === yesterday)
+      .flatMap((r) => {
+        const day = scheduleById.get(r.scheduleId)?.days.find((d) => d.weekday === weekdayFromISO(r.date))
+        // What happened today, including the end of a night shift that began yesterday.
+        return r.punches.filter((p) => punchDate(r, p, day) === today).map((p) => ({
           key: `${r.id}-${p.type}`,
           employee: empById.get(r.employeeId),
           type: p.type,
           time: p.time,
           method: p.method,
           record: r,
-        })),
-      )
+        }))
+      })
       .filter((x) => x.employee)
       .sort((a, b) => b.time.localeCompare(a.time))
       .slice(0, 7)
-  }, [attendance, employees, today])
+  }, [attendance, employees, schedules, today])
 
   const alerts = useComplianceAlerts(5)
   const pendingIncidencias = incidencias.filter((i) => i.status === 'pending').length

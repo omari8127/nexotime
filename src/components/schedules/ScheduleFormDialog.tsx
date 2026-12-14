@@ -18,6 +18,7 @@ import {
   WEEKDAY_ORDER,
   scheduledMinutesForDay,
 } from '@/lib/attendance'
+import { crossesMidnight } from '@/lib/shift'
 import { formatDuration } from '@/lib/utils'
 import type { Schedule, ScheduleDay } from '@/types'
 
@@ -173,6 +174,11 @@ export function ScheduleFormDialog({
                   onChange={(v) => patchDay(d.weekday, { lunchIn: v })}
                 />
                 <TimeCell value={d.exit} disabled={!d.enabled} onChange={(v) => patchDay(d.weekday, { exit: v })} />
+                {crossesMidnight(d) ? (
+                  <p className="col-span-2 text-xs text-amber-600 dark:text-amber-400 sm:col-span-5">
+                    Turno nocturno: la salida es al día siguiente.
+                  </p>
+                ) : null}
               </div>
             ))}
           </div>

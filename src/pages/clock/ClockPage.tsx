@@ -70,6 +70,7 @@ import {
   getRecordFlags,
   PUNCH_TYPE_LABEL,
 } from '@/lib/attendance'
+import { workDateFor } from '@/lib/shift'
 import { weekDates } from '@/lib/week'
 import { formatClock24, formatDuration, formatLongDate, formatTime12 } from '@/lib/utils'
 import type { CaptureMethod, Employee, Punch, PunchLocation, PunchType } from '@/types'
@@ -292,8 +293,18 @@ export function ClockPage() {
     return null
   }
 
+  /** Today, or yesterday when this movement closes a night shift that started then. */
+  const workDateOf = (emp: Employee, now: string) =>
+    workDateFor({
+      today,
+      now,
+      records: attendance.filter((r) => r.employeeId === emp.id),
+      schedule: schedules.find((s) => s.id === emp.scheduleId),
+    })
+
+  const workDate = employee ? workDateOf(employee, formatClock24(readClock())) : today
   const todayRecord = employee
-    ? attendance.find((r) => r.employeeId === employee.id && r.date === today)
+    ? attendance.find((r) => r.employeeId === employee.id && r.date === workDate)
     : undefined
   const punches: Punch[] = todayRecord?.punches ?? []
   const nextPunch = detectNextPunch(punches, company.attendanceSettings.trackLunch)
@@ -385,7 +396,8 @@ export function ClockPage() {
     setPendingPhoto(photo?.dataUrl)
     setEvidence(photo ?? null)
     setFaceVerified(false)
-    const record = attendance.find((r) => r.employeeId === emp.id && r.date === today)
+    const date = workDateOf(emp, formatClock24(readClock()))
+    const record = attendance.find((r) => r.employeeId === emp.id && r.date === date)
     const type = selectedPunchType ?? detectNextPunch(record?.punches ?? [], company.attendanceSettings.trackLunch)?.type
     if (type) {
       const blocked = canRegisterPunch(record?.punches ?? [], type, company.attendanceSettings, {
@@ -432,7 +444,7 @@ export function ClockPage() {
         time,
         method,
         deviceId: device?.id,
-        date: today,
+        date: workDateOf(employee, time),
         location: effectiveLocation,
       }
       const { record } = photo ? await registerPunchWithPhoto(input, photo) : registerPunch(input)

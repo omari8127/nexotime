@@ -3,8 +3,9 @@
  * day in a single step. Pure — the store persists the result and writes the audit entry.
  */
 import { PUNCH_TYPE_LABEL, validatePunchSequence } from '@/lib/attendance'
+import { allowsNextDay, inShiftOrder } from '@/lib/shift'
 import { formatTime12 } from '@/lib/utils'
-import type { AuditChange, Punch, PunchType } from '@/types'
+import type { AuditChange, Punch, PunchType, ScheduleDay } from '@/types'
 
 export const PUNCH_ORDER: PunchType[] = ['entry', 'lunch_out', 'lunch_in', 'exit']
 
@@ -24,7 +25,12 @@ export interface DayEditResult {
   changes: AuditChange[]
 }
 
-export function applyDayEdit(existing: Punch[], times: DayTimes): DayEditResult | { error: string } {
+export function applyDayEdit(
+  existing: Punch[],
+  times: DayTimes,
+  /** The person's schedule for that day, to know whether it is a night shift. */
+  day?: ScheduleDay,
+): DayEditResult | { error: string } {
   const result: DayEditResult = { punches: [], added: [], edited: [], removed: [], changes: [] }
   for (const type of PUNCH_ORDER) {
     const current = existing.find((p) => p.type === type)
@@ -50,7 +56,8 @@ export function applyDayEdit(existing: Punch[], times: DayTimes): DayEditResult 
       result.punches.push(current)
     }
   }
-  result.punches.sort((a, b) => a.time.localeCompare(b.time))
-  const invalid = validatePunchSequence(result.punches)
+  const overnight = allowsNextDay(result.punches, day, existing)
+  result.punches = overnight ? inShiftOrder(result.punches) : result.punches.sort((a, b) => a.time.localeCompare(b.time))
+  const invalid = validatePunchSequence(result.punches, overnight)
   return invalid ? { error: invalid } : result
 }

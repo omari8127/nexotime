@@ -290,6 +290,8 @@ export function AttendancePage() {
       branches: allBranches,
       from: start,
       to: end,
+      settings: company.attendanceSettings,
+      todayISO: today,
     })
     downloadCSV(
       buildWorkbookPayload(result.title, result.columns, result.rows, { desde: start, hasta: end }),
