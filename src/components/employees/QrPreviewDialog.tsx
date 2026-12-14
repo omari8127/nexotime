@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Printer, RefreshCw } from 'lucide-react'
+import { Download, Printer, RefreshCw } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,7 @@ import { useDataStore } from '@/store/dataStore'
 import { usePermissions } from '@/hooks/useScopedData'
 import { barcodeSvg, credentialValue, qrSvg } from '@/lib/credentials'
 import { credentialFacts, printCredentials } from '@/lib/credentialPrint'
+import { downloadCredential } from '@/lib/credentialDownload'
 import type { Employee } from '@/types'
 
 /** The employee's badge: real QR + Code 128 barcode, employee ID and RFC, printable in CR80 size. */
@@ -55,6 +56,15 @@ export function QrPreviewDialog({
     const result = await printCredentials([employee], companyName)
     if (result === 'blocked') {
       toast.error('No se pudo abrir la impresión', 'Permite las ventanas emergentes para este sitio.')
+    }
+  }
+
+  const download = async () => {
+    try {
+      await downloadCredential(employee, companyName)
+      toast.success('Gafete descargado', 'Es una imagen: la encuentras en tus Descargas.')
+    } catch (e) {
+      toast.error('No se pudo descargar', e instanceof Error ? e.message : undefined)
     }
   }
 
@@ -110,13 +120,17 @@ export function QrPreviewDialog({
             ¿Se perdió el gafete? Regenera los códigos: los anteriores dejan de funcionar al instante.
           </p>
 
-          <DialogFooter>
+          <DialogFooter className="flex-wrap gap-2">
             {can('employees.edit') ? (
               <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
                 <RefreshCw className="h-4 w-4" />
                 Regenerar códigos
               </Button>
             ) : null}
+            <Button variant="secondary" onClick={download} disabled={!qr && !bar}>
+              <Download className="h-4 w-4" />
+              Descargar
+            </Button>
             <Button onClick={print} disabled={!qr && !bar}>
               <Printer className="h-4 w-4" />
               Imprimir gafete

@@ -31,6 +31,7 @@ import { ImportEmployeesDialog } from '@/components/employees/ImportEmployeesDia
 import { toast } from '@/components/ui/toast'
 import { buildWorkbookPayload, downloadCSV } from '@/services/exportService'
 import { printCredentials } from '@/lib/credentialPrint'
+import { downloadCredentials } from '@/lib/credentialDownload'
 import { formatTime12 } from '@/lib/utils'
 import type { Employee } from '@/types'
 
@@ -150,6 +151,16 @@ export function EmployeesPage() {
     else toast.success('Gafetes listos', `${list.length} ${list.length === 1 ? 'gafete' : 'gafetes'} para imprimir (tamaño tarjeta).`)
   }
 
+  const handleDownloadBadges = async () => {
+    try {
+      const count = await downloadCredentials(filtered.filter((e) => e.status === 'active'), company.name)
+      if (count === 0) toast.info('Sin gafetes', 'Ningún empleado de la lista tiene códigos activos.')
+      else toast.success('PDF descargado', `${count} ${count === 1 ? 'gafete' : 'gafetes'} en tamaño tarjeta.`)
+    } catch (e) {
+      toast.error('No se pudo descargar', e instanceof Error ? e.message : undefined)
+    }
+  }
+
   const handleExport = () => {
     const payload = buildWorkbookPayload(
       'Empleados',
@@ -191,7 +202,11 @@ export function EmployeesPage() {
           <>
             <Button variant="secondary" onClick={handlePrintBadges}>
               <Printer className="h-4 w-4" />
-              Gafetes
+              Imprimir gafetes
+            </Button>
+            <Button variant="secondary" onClick={handleDownloadBadges}>
+              <Download className="h-4 w-4" />
+              Descargar gafetes
             </Button>
             <Button variant="secondary" onClick={handleExport}>
               <Download className="h-4 w-4" />
@@ -441,11 +456,11 @@ export function EmployeesPage() {
         open={legacyOpen}
         onOpenChange={setLegacyOpen}
         title="Regenerar códigos antiguos"
-        description={`Se crearán códigos QR y de barras nuevos para ${legacy.length} ${legacy.length === 1 ? 'empleado' : 'empleados'}. Los gafetes impresos con los códigos anteriores dejarán de funcionar; imprime los nuevos desde «Gafetes».`}
+        description={`Se crearán códigos QR y de barras nuevos para ${legacy.length} ${legacy.length === 1 ? 'empleado' : 'empleados'}. Los gafetes impresos con los códigos anteriores dejarán de funcionar; imprime los nuevos desde «Imprimir gafetes».`}
         confirmLabel="Regenerar"
         onConfirm={() => {
           for (const e of legacy) regenerate(e.id, currentUser)
-          toast.success('Códigos regenerados', 'Imprime los gafetes nuevos desde «Gafetes».')
+          toast.success('Códigos regenerados', 'Imprime los gafetes nuevos desde «Imprimir gafetes».')
           setLegacyOpen(false)
         }}
       />

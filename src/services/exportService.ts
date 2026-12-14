@@ -50,7 +50,7 @@ export function toCSV(payload: WorkbookPayload): string {
   return [header, ...lines].join('\r\n')
 }
 
-function triggerDownload(content: BlobPart, filename: string, mime: string) {
+export function triggerDownload(content: BlobPart, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
