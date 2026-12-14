@@ -115,6 +115,18 @@ r = await as(U.kiosk, `update public.attendance_records set late_minutes=0 where
 check('la cuenta del reloj tampoco', !r.ok || r.rows[0]?.late_minutes === 40, JSON.stringify(r))
 await refused('el reloj no puede borrar checadas', U.kiosk, `delete from public.attendance_records where employee_id=$1 returning id`, [e1])
 
+for (const method of ['qr', 'barcode', 'employee_number']) {
+  r = await upsert(U.kiosk, e2, [P('entry', '09:00', method)])
+  check(`entrada por ${method} sin foto se rechaza`, !r.ok && /foto/.test(r.error), JSON.stringify(r))
+}
+const photo = { id: '22222222-2222-4222-8222-222222222222', capturedAt: new Date().toISOString() }
+const jpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, ...new Array(300).fill(1), 0xff, 0xd9]).toString('base64')
+r = await as(U.kiosk, `insert into public.attendance_photos (id,company_id,employee_id,attendance_date,captured_at,width,height,data_url) values ($1,$2,$3,current_date,$4,320,240,$5)`, [photo.id, A, e2, photo.capturedAt, jpeg])
+r = await upsert(U.kiosk, e2, [{ ...P('entry', '09:00', 'qr'), photoEvidence: photo }])
+check('entrada por qr con su foto se acepta', r.ok, r.error)
+r = await upsert(U.kiosk, e2, [{ ...P('entry', '09:00', 'qr'), photoEvidence: photo }, P('exit', '18:00', 'qr')])
+check('la salida con gafete no pide foto', r.ok, r.error)
+
 console.log('\nEmpresas aisladas entre sí')
 for (const t of ['employees', 'branches', 'schedules', 'attendance_records', 'attendance_photos', 'audit_log', 'profiles', 'payments', 'incidencias', 'devices', 'payroll_periods', 'correction_requests', 'record_history'])
   await refused('otra empresa no lee ' + t, U.other, `select * from public.${t} where company_id=$1 limit 1`, [A])

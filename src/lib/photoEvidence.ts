@@ -29,8 +29,12 @@ export function photoExpired(date: string, now = Date.now(), days = PHOTO_RETENT
   return Number.isFinite(day) && now - day > days * 86_400_000
 }
 export const PHOTO_MAX_AGE_MS = 90_000
+/**
+ * Entries that are saved with a photo of the face: everything that can be lent or told to someone else
+ * (number + PIN, QR badge, barcode). The face method already is the face. Same list in the database (033).
+ */
 export const needsEntryPhoto = (method: CaptureMethod, type: PunchType) =>
-  type === 'entry' && (method === 'employee_number' || method === 'pin')
+  type === 'entry' && (method === 'employee_number' || method === 'pin' || method === 'qr' || method === 'barcode')
 
 /** A photo taken a moment ago still counts; one that waited on a screen for over a minute is retaken. */
 export const PHOTO_REUSE_MAX_AGE_MS = 75_000

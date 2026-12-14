@@ -70,7 +70,7 @@ export function ScanFlow({
             ? 'Se registra automáticamente al leerlo.'
             : 'También funciona con un lector USB: escanea con este campo activo.'}
         </p>
-        <p className="text-xs text-slate-400">Se toma una foto y se guarda con tu registro.</p>
+        <p className="text-xs text-slate-400">Al entrar se toma además una foto de tu cara.</p>
       </div>
 
       {error ? <KioskAlert message={error} shakeKey={errorTick} /> : null}

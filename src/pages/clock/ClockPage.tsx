@@ -164,12 +164,11 @@ export function ClockPage() {
   const isOnline = useOnlineStatus()
   const { location: deviceLocation } = useGeolocation()
 
-  // Load and warm up the face models as soon as the kiosk opens (only when someone is actually
-  // enrolled), so tapping "Reconocimiento facial" doesn't wait on them. Preparing them keeps the page
+  // Load and warm up the face models as soon as the kiosk opens, so neither "Reconocimiento facial" nor
+  // the photo of an entry (number, QR or barcode) waits on them. Preparing them keeps the page
   // busy for a second or two: it happens behind the "Preparando el reloj checador" screen, not while
   // someone is trying to tap a button on a page that seems frozen.
-  const hasEnrolledFaces = useMemo(() => faceCandidates(allEmployees).length > 0, [allEmployees])
-  const wantsFace = faceAllowed && hasEnrolledFaces
+  const wantsFace = allEmployees.length > 0
   const engine = useFaceEngineStatus()
   useEffect(() => {
     if (!wantsFace) return
@@ -213,6 +212,9 @@ export function ClockPage() {
   const [evidence, setEvidence] = useState<PhotoCapture | null>(null)
   const [verifyMode, setVerifyMode] = useState<'verify' | 'evidence'>('verify')
   const [faceVerified, setFaceVerified] = useState(false)
+  // Whether `evidence` came from the camera step, which only shoots when it sees a face. The frame taken
+  // while a badge is being read usually shows the badge: it does not count for an entry.
+  const [faceShot, setFaceShot] = useState(false)
   // Where to continue after a photo that was asked for in the middle of registering.
   const resumeType = useRef<PunchType | null>(null)
   // A new version was installed in the background: take it as soon as nobody is mid-way through a punch.
@@ -395,6 +397,7 @@ export function ClockPage() {
     setPendingPhoto(undefined)
     setEvidence(null)
     setFaceVerified(false)
+    setFaceShot(false)
     resumeType.current = null
     setBlockedMessage('')
   }
@@ -433,6 +436,7 @@ export function ClockPage() {
     setPendingPhoto(photo?.dataUrl)
     setEvidence(photo ?? null)
     setFaceVerified(false)
+    setFaceShot(false)
     const date = workDateOf(emp, formatClock24(readClock()), records)
     const record = records.find((r) => r.employeeId === emp.id && r.date === date)
     const type = selectedPunchType ?? detectNextPunch(record?.punches ?? [], company.attendanceSettings.trackLunch)?.type
@@ -455,19 +459,28 @@ export function ClockPage() {
       setPhase('verify')
       return
     }
+    // Coming in with a badge: a photo of the face first.
+    if (type && needsEntryPhoto(capture, type)) {
+      setEvidence(null)
+      setPendingPhoto(undefined)
+      setVerifyMode('evidence')
+      setPhase('verify')
+      return
+    }
     setPhase(kiosk.autoRegister && type ? 'confirm' : 'punch')
   }
 
   async function doPunch(type: PunchType, freshEvidence?: PhotoCapture) {
     if (!employee || punchBusy.current) return
-    // The movement is saved with the photo taken when the person was identified. An entry by number/PIN
-    // cannot be saved without one: if it is gone or too old (someone walked away and came back), the
+    // The movement is saved with the photo taken when the person was identified. An entry by number, QR or
+    // barcode cannot be saved without a photo of the face: if it is missing or too old (someone walked away and came back), the
     // camera step is shown again. Any other movement simply goes through without a photo if it has none.
     const photo: PhotoCapture | undefined = freshEvidence ?? (evidence && photoIsFresh(evidence) ? evidence : undefined)
     if (needsEntryPhoto(method, type)) {
-      if (!photo) {
+      if (!photo || !(faceShot || freshEvidence)) {
         resumeType.current = type
-        setVerifyMode(faceAllowed && kiosk.faceCheckOnPin && faceCandidates([employee]).length > 0 ? 'verify' : 'evidence')
+        const compare = method === 'employee_number' && faceAllowed && kiosk.faceCheckOnPin && faceCandidates([employee]).length > 0
+        setVerifyMode(compare ? 'verify' : 'evidence')
         setPhase('verify')
         return
       }
@@ -839,9 +852,10 @@ export function ClockPage() {
                   settings={kiosk}
                   mode={verifyMode}
                   keepPhoto
+                  stepLabel={method === 'employee_number' ? undefined : 'Paso 2 de 2 · Foto de entrada'}
                   // An entry cannot be saved without its photo; any other movement can, if the camera fails.
                   onSkip={
-                    needsEntryPhoto('employee_number', resumeType.current ?? selectedPunchType ?? 'entry')
+                    needsEntryPhoto(method, resumeType.current ?? selectedPunchType ?? 'entry')
                       ? undefined
                       : () => {
                           setEvidence(null)
@@ -852,6 +866,7 @@ export function ClockPage() {
                   onCancel={reset}
                   onVerified={({ photo }) => {
                     setEvidence(photo)
+                    setFaceShot(true)
                     setPendingPhoto(photo.dataUrl)
                     setFaceVerified(verifyMode === 'verify')
                     const resume = resumeType.current
