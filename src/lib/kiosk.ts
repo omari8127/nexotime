@@ -18,7 +18,7 @@ export interface ResolvedKioskSettings {
 
 export const KIOSK_DEFAULTS: ResolvedKioskSettings = {
   autoRegister: true,
-  autoRegisterSeconds: 5,
+  autoRegisterSeconds: 3,
   faceStrictness: 'balanced',
   faceThreshold: null,
   faceZoom: 1,

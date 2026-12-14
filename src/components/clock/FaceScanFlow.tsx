@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Play, RefreshCw, UserRoundX, X } from 'lucide-react'
+import { RefreshCw, UserRoundX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FaceViewport } from '@/components/clock/FaceViewport'
 import { CameraTools, FacePrivacyNote, FaceStatus, FaceSteps, type FaceTone } from '@/components/clock/FacePanelParts'
@@ -8,7 +8,6 @@ import { encodePhotoCapture, KIOSK_PHOTO_MAX_SIDE, type PhotoCapture } from '@/l
 import { useCameraStream } from '@/hooks/useCameraStream'
 import { useCameraView, useRotationSearch } from '@/hooks/useCameraView'
 import { useAutoFrame } from '@/hooks/useAutoFrame'
-import { GET_READY_SECONDS, GetReadyOverlay, useGetReady } from '@/hooks/useGetReady'
 import { useVoice } from '@/lib/speech'
 import { useDataStore } from '@/store/dataStore'
 import { usePermissions } from '@/hooks/useScopedData'
@@ -70,8 +69,6 @@ export function FaceScanFlow({
   const [attempt, setAttempt] = useState(0)
   const [reading, setReading] = useState('')
   const { say } = useVoice('kiosk')
-  // The camera shows the person first and only then starts looking: a few seconds to get in place.
-  const { left, ready, skip } = useGetReady(cameraState === 'ready', attempt)
   // The picture as it must be shown and read on this device, held this way (sideways cameras included).
   const view = useCameraView(size, settings.faceDistance)
   // Automatic framing: the zoom follows how close the face is (or stays at the configured zoom).
@@ -88,7 +85,7 @@ export function FaceScanFlow({
     aspectRef.current = view.aspect
   })
   const noteReading = useRotationSearch({
-    enabled: stage === 'searching' && ready,
+    enabled: stage === 'searching',
     rotation: view.rotation,
     setRotation: view.setRotation,
     probe: async (current) => {
@@ -138,7 +135,7 @@ export function FaceScanFlow({
   }, [stage, hint, say])
 
   useEffect(() => {
-    if (candidatesRef.current.length === 0 || cameraState !== 'ready' || !ready) return
+    if (candidatesRef.current.length === 0 || cameraState !== 'ready') return
     let alive = true
     let timer: number | undefined
     const video = videoRef.current
@@ -272,10 +269,9 @@ export function FaceScanFlow({
       alive = false
       if (timer) clearTimeout(timer)
     }
-  }, [cameraState, attempt, videoRef, ready])
+  }, [cameraState, attempt, videoRef])
 
   const cameraOn = candidates.length > 0
-  const counting = cameraState === 'ready' && !ready
   const broken = stage === 'failed' || cameraState === 'error'
   const status: { tone: FaceTone; title: string; detail?: string; progress?: number } = broken
     ? {
@@ -285,14 +281,7 @@ export function FaceScanFlow({
       }
     : cameraState !== 'ready'
       ? { tone: 'wait', title: 'Encendiendo la cámara…' }
-      : counting
-        ? {
-            tone: 'ready',
-            title: 'Acomódate frente a la cámara',
-            detail: `Pon tu cara dentro del óvalo. Empezamos en ${left} s.`,
-            progress: 1 - left / GET_READY_SECONDS,
-          }
-        : stage === 'loading'
+      : stage === 'loading'
           ? { tone: 'wait', title: 'Preparando el reconocimiento…', detail: 'Solo tarda unos segundos.' }
           : progress > 0
             ? { tone: 'progress', title: 'Mantente quieto…', detail: 'Te estamos reconociendo.', progress }
@@ -329,9 +318,8 @@ export function FaceScanFlow({
             videoRef={videoRef}
             cameraState={cameraState}
             cameraMessage={cameraMessage}
-            loadingModels={stage === 'loading' && ready}
-            overlay={!ready ? <GetReadyOverlay left={left} /> : undefined}
-            scanning={stage === 'searching' && ready}
+            loadingModels={stage === 'loading'}
+            scanning={stage === 'searching'}
             zoom={frame.zoom}
             rotation={view.rotation}
             aspect={view.aspect}
@@ -342,7 +330,7 @@ export function FaceScanFlow({
       <div className="flex w-full min-w-0 flex-col items-center gap-4 landscape:flex-1 landscape:items-stretch">
         {cameraOn ? (
           <>
-            <FaceSteps step={counting || cameraState !== 'ready' ? 1 : 2} />
+            <FaceSteps step={cameraState !== 'ready' ? 1 : 2} />
             <FaceStatus tone={status.tone} eyebrow="Reconocimiento facial" title={status.title} detail={status.detail} progress={status.progress} />
             {can('biometrics.manage') && (resolution || (reading && stage === 'searching')) ? (
               <p className="w-full text-left font-mono text-[11px] text-slate-400">
@@ -358,12 +346,6 @@ export function FaceScanFlow({
             <Button size="lg" className="flex-1 gap-2" onClick={() => { setStage('loading'); setAttempt((n) => n + 1); restart() }}>
               <RefreshCw className="h-5 w-5" />
               Reintentar cámara
-            </Button>
-          ) : null}
-          {counting ? (
-            <Button size="lg" className="flex-1 gap-2 bg-indigo-600 shadow-lg shadow-indigo-600/25 hover:bg-indigo-700" onClick={skip}>
-              <Play className="h-5 w-5" />
-              Empezar ya
             </Button>
           ) : null}
           <Button variant="outline" size="lg" className="flex-1 gap-2" onClick={onCancel}>

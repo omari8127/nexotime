@@ -120,7 +120,7 @@ const PUNCH_TYPE_STYLE: Record<PunchType, { icon: string; card: string }> = {
 /** How long the success screen stays up before closing itself. Longer when it
  *  has a verification photo on it — there's actually something to look at. */
 const SUCCESS_SCREEN_MS = 4500
-const SUCCESS_SCREEN_MS_WITH_PHOTO = 8000
+const SUCCESS_SCREEN_MS_WITH_PHOTO = 5000
 /** The "that can't be registered" screen has to be read and acted on, so it stays longer. */
 const BLOCKED_SCREEN_MS = 10_000
 

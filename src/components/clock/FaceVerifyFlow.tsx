@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Play, RefreshCw, X } from 'lucide-react'
+import { Camera, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FaceViewport } from '@/components/clock/FaceViewport'
 import { CameraTools, FacePrivacyNote, FaceStatus, FaceSteps, type FaceTone } from '@/components/clock/FacePanelParts'
 import { useCameraStream } from '@/hooks/useCameraStream'
 import { useCameraView, useRotationSearch } from '@/hooks/useCameraView'
 import { useAutoFrame } from '@/hooks/useAutoFrame'
-import { GET_READY_SECONDS, GetReadyOverlay, useGetReady } from '@/hooks/useGetReady'
 import { videoFrameCanvas } from '@/lib/camera'
 import {
   QUALITY_TEXT,
@@ -49,9 +48,9 @@ const IDLE_DELAY_MS = 160
 const MISMATCH_FRAMES = 10
 const MISMATCH_MIN_MS = 2500
 /** A photo only for the record: a good frame held this long (so it is sharp and not mid-blink). */
-const EVIDENCE_HOLD_MS = 1500
+const EVIDENCE_HOLD_MS = 700
 /** Shows the green "verificado" state this long before moving on. */
-const VERIFIED_PAUSE_MS = 1500
+const VERIFIED_PAUSE_MS = 600
 /** Nobody did anything for this long: back to the start screen, the PIN stays unused. */
 const GIVE_UP_MS = 60_000
 const REJECT_LOG_COOLDOWN_MS = 30_000
@@ -105,8 +104,6 @@ export function FaceVerifyFlow({
   const [rejections, setRejections] = useState(0)
   const [rejectedAsOther, setRejectedAsOther] = useState(false)
   const { say, beep } = useVoice('kiosk')
-  // Time to get in place before anything is read or taken (see useGetReady).
-  const { left, ready, skip } = useGetReady(cameraState === 'ready', attempt)
   // The picture as it must be shown and read on this device, held this way (sideways cameras included).
   const view = useCameraView(size, settings.faceDistance)
   // Automatic framing: the zoom follows how close the face is (or stays at the configured zoom).
@@ -123,7 +120,7 @@ export function FaceVerifyFlow({
     aspectRef.current = view.aspect
   })
   const noteReading = useRotationSearch({
-    enabled: stage === 'searching' && ready,
+    enabled: stage === 'searching',
     rotation: view.rotation,
     setRotation: view.setRotation,
     probe: async (current) => {
@@ -162,7 +159,7 @@ export function FaceVerifyFlow({
   }, [stage, attempt, onCancel])
 
   useEffect(() => {
-    if (cameraState !== 'ready' || !ready) return
+    if (cameraState !== 'ready') return
     const video = videoRef.current
     if (!video) return
     let alive = true
@@ -322,7 +319,7 @@ export function FaceVerifyFlow({
       if (timer) clearTimeout(timer)
       if (doneTimer) clearTimeout(doneTimer)
     }
-  }, [cameraState, ready, attempt, videoRef, employee, mode, beep, logAudit, currentUser])
+  }, [cameraState, attempt, videoRef, employee, mode, beep, logAudit, currentUser])
 
   const retry = () => {
     setStage('loading')
@@ -336,7 +333,6 @@ export function FaceVerifyFlow({
         ? rejectedAsOther ? 'Ese rostro es de otra persona' : `No coincide con el rostro de ${first}`
         : mode === 'verify' ? `${first}, mira a la cámara` : `${first}, mira a la cámara para tu foto`
 
-  const counting = cameraState === 'ready' && !ready
   const broken = stage === 'failed' || cameraState === 'error'
   const status: { tone: FaceTone; title: string; detail?: string; progress?: number } =
     stage === 'verified'
@@ -355,9 +351,7 @@ export function FaceVerifyFlow({
           ? { tone: 'error', title: cameraState === 'error' ? 'Revisa la cámara' : 'No se pudo continuar', detail: stage === 'failed' ? hint : cameraMessage }
           : cameraState !== 'ready'
             ? { tone: 'wait', title: 'Encendiendo la cámara…' }
-            : counting
-              ? { tone: 'ready', title, detail: `Pon tu cara dentro del óvalo. Empezamos en ${left} s.`, progress: 1 - left / GET_READY_SECONDS }
-              : stage === 'loading'
+            : stage === 'loading'
                 ? { tone: 'wait', title: 'Preparando…', detail: 'Solo tarda unos segundos.' }
                 : progress > 0
                   ? { tone: 'progress', title: hint, detail: mode === 'verify' ? 'Comprobando que eres tú.' : 'Tomando tu foto.', progress }
@@ -373,10 +367,9 @@ export function FaceVerifyFlow({
           videoRef={videoRef}
           cameraState={cameraState}
           cameraMessage={cameraMessage}
-          loadingModels={stage === 'loading' && ready}
-          overlay={!ready ? <GetReadyOverlay left={left} /> : undefined}
+          loadingModels={stage === 'loading'}
           ok={stage === 'verified'}
-          scanning={stage === 'searching' && ready}
+          scanning={stage === 'searching'}
           zoom={frame.zoom}
           rotation={view.rotation}
           aspect={view.aspect}
@@ -384,7 +377,7 @@ export function FaceVerifyFlow({
       </div>
 
       <div className="flex w-full min-w-0 flex-col items-center gap-4 landscape:flex-1 landscape:items-stretch">
-        <FaceSteps step={stage === 'verified' ? 3 : counting || cameraState !== 'ready' ? 1 : 2} />
+        <FaceSteps step={stage === 'verified' ? 3 : cameraState !== 'ready' ? 1 : 2} />
         <FaceStatus
           tone={status.tone}
           eyebrow={stepLabel ?? (mode === 'verify' ? 'Paso 3 de 3 · Verificación de identidad' : 'Paso 3 de 3 · Foto de entrada')}
@@ -405,12 +398,6 @@ export function FaceVerifyFlow({
             >
               <RefreshCw className="h-5 w-5" />
               {stage === 'rejected' ? 'Intentar de nuevo' : 'Reintentar'}
-            </Button>
-          ) : null}
-          {counting ? (
-            <Button size="lg" className="flex-1 gap-2 bg-indigo-600 shadow-lg shadow-indigo-600/25 hover:bg-indigo-700" onClick={skip}>
-              <Play className="h-5 w-5" />
-              Empezar ya
             </Button>
           ) : null}
           {onSkip && mode === 'evidence' && broken ? (
