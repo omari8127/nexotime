@@ -49,12 +49,15 @@ export function FaceScanFlow({
   settings,
   onConfirmed,
   onCancel,
+  takesPhoto = true,
 }: {
   employees: Employee[]
   settings: ResolvedKioskSettings
   /** `photo` is the frame the person was recognised in: it is saved with the movement. */
   onConfirmed: (employee: Employee, photo?: PhotoCapture) => void
   onCancel: () => void
+  /** False when the company turned photos off: the face is only compared, nothing is kept. */
+  takesPhoto?: boolean
 }) {
   const candidates = useMemo(() => faceCandidates(employees), [employees])
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user')
@@ -362,7 +365,7 @@ export function FaceScanFlow({
               onRotate={view.rotate}
               rotation={view.rotation}
             />
-            <FacePrivacyNote>El reconocimiento se hace en este equipo. Se toma una foto y se guarda con tu registro.</FacePrivacyNote>
+            <FacePrivacyNote>{`El reconocimiento se hace en este equipo.${takesPhoto ? ' Se toma una foto y se guarda con tu registro.' : ''}`}</FacePrivacyNote>
           </>
         ) : null}
       </div>

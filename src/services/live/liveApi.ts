@@ -208,6 +208,12 @@ export async function signOutLive() {
   await db.auth.signOut({ scope: 'local' })
 }
 
+/** True once migration 034 is in: only then may a company turn the photo off (the server enforces it). */
+export async function photoSwitchReady(): Promise<boolean> {
+  const { data, error } = await client().rpc('photo_switch_ready')
+  return !error && data === true
+}
+
 /**
  * The company's employees. PIN and credentials come only through panel_employees() (migration 021), which
  * leaves them out for roles that do not need them. Before that migration is run, the plain table is read.

@@ -15,7 +15,8 @@
  */
 import { dayFor } from '@/lib/rotation'
 import { freeSlots, isLimitError, limitMessage } from '@/lib/employeeLimit'
-import { needsEntryPhoto, validatePhotoCapture, type PhotoCapture } from '@/lib/photoEvidence'
+import { validatePhotoCapture, type PhotoCapture } from '@/lib/photoEvidence'
+import { requiresEntryPhoto } from '@/lib/checkin'
 import { putLocalPhoto, removeLocalPhoto } from '@/services/evidence/localPhotos'
 import { resolveKiosk } from '@/lib/kiosk'
 import { create } from 'zustand'
@@ -822,7 +823,7 @@ export const useDataStore = create<DataState>((set, get) => {
     registerPunch: (input) => {
       const date = input.date ?? getToday(get().mode)
       const state = get()
-      if (needsEntryPhoto(input.method, input.type) && (!input.photoEvidence || input.photoEvidence.id !== preparedPhotoId)) {
+      if (requiresEntryPhoto(state.company.attendanceSettings, input.method, input.type) && (!input.photoEvidence || input.photoEvidence.id !== preparedPhotoId)) {
         throw new PunchError('Esta entrada requiere tomar y guardar una foto desde la cámara.')
       }
       const employee = state.employees.find((e) => e.id === input.employeeId)

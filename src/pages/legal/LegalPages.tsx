@@ -209,7 +209,8 @@ export function PrivacidadPage() {
           </li>
           <li>
             <strong>Foto de cada movimiento.</strong> Al registrar una entrada, comida o salida, en el reloj checador o
-            desde el celular, se toma una fotografía vinculada a la persona, la fecha y la hora, para que la empresa
+            desde el celular, se toma una fotografía vinculada a la persona, la fecha y la hora (en el reloj, salvo que la
+            empresa haya apagado las fotos), para que la empresa
             pueda revisar quién checó. Se conserva <strong>90 días</strong> desde la fecha del movimiento (o el plazo que
             la empresa configure, entre 30 días y 10 años) y después se elimina automáticamente; el registro de
             asistencia permanece.

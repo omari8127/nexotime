@@ -38,7 +38,8 @@ import { enterSharedMode, lockPanel, unlockPanel } from '@/lib/deviceUse'
 import { panelSession } from '@/lib/sessionKeep'
 import { signOutLive } from '@/services/live/liveApi'
 import { can as roleCan, isStaffRole } from '@/data/roles'
-import { needsEntryPhoto, photoIsFresh, type PhotoCapture } from '@/lib/photoEvidence'
+import { photoIsFresh, type PhotoCapture } from '@/lib/photoEvidence'
+import { requiresEntryPhoto, resolveCheckin, type CheckinMethod } from '@/lib/checkin'
 import { NumberPinFlow } from '@/components/clock/NumberPinFlow'
 import { KioskExitGate } from '@/components/clock/KioskExitGate'
 import { METHOD_META } from '@/components/shared/badges'
@@ -170,7 +171,10 @@ export function ClockPage() {
   // the photo of an entry (number, QR or barcode) waits on them. Preparing them keeps the page
   // busy for a second or two: it happens behind the "Preparando el reloj checador" screen, not while
   // someone is trying to tap a button on a page that seems frozen.
-  const wantsFace = allEmployees.length > 0
+  // Configuración → Métodos de registro: what this company's reloj offers, and whether it takes photos.
+  const checkin = resolveCheckin(company.attendanceSettings, faceAllowed)
+  const wantsFace = allEmployees.length > 0 && (checkin.photo || checkin.face)
+  const wantsCamera = checkin.photo || checkin.face || checkin.qr || checkin.barcode
   const engine = useFaceEngineStatus()
   useEffect(() => {
     if (!wantsFace) return
@@ -183,11 +187,11 @@ export function ClockPage() {
   // right away, so whoever sets up the tablet answers the question, not the first employee.
   useEffect(() => {
     keepCameraOpen(true)
-    if (mode === 'live' && navigator.mediaDevices) {
+    if (mode === 'live' && wantsCamera && navigator.mediaDevices) {
       void borrowCamera(navigator.mediaDevices).catch(() => undefined)
     }
     return () => keepCameraOpen(false)
-  }, [mode])
+  }, [mode, wantsCamera])
   // The QR / barcode reader too, so the first badge of the day is read at once.
   useEffect(() => {
     void prepareCodeReader().catch(() => undefined)
@@ -467,8 +471,8 @@ export function ClockPage() {
     const records = useDataStore.getState().attendance
     setEmployee(emp)
     setMethod(capture)
-    setPendingPhoto(photo?.dataUrl)
-    setEvidence(photo ?? null)
+    setPendingPhoto(checkin.photo ? photo?.dataUrl : undefined)
+    setEvidence(checkin.photo ? (photo ?? null) : null)
     setFaceVerified(false)
     setFaceShot(false)
     const date = workDateOf(emp, formatClock24(readClock()), records)
@@ -498,10 +502,11 @@ export function ClockPage() {
    * camera checks it is really them, or keeps a photo for the record); a badge only when coming in.
    */
   function cameraStep(emp: Employee, capture: CaptureMethod, type: PunchType | undefined): 'verify' | 'evidence' | null {
+    if (!checkin.photo) return null
     if (capture === 'employee_number') {
       return faceAllowed && kiosk.faceCheckOnPin && faceCandidates([emp]).length > 0 ? 'verify' : 'evidence'
     }
-    return type && needsEntryPhoto(capture, type) ? 'evidence' : null
+    return type && requiresEntryPhoto(company.attendanceSettings, capture, type) ? 'evidence' : null
   }
 
   function openCamera(step: 'verify' | 'evidence') {
@@ -525,8 +530,10 @@ export function ClockPage() {
     // The movement is saved with the photo taken when the person was identified. An entry by number, QR or
     // barcode cannot be saved without a photo of the face: if it is missing or too old (someone walked away and came back), the
     // camera step is shown again. Any other movement simply goes through without a photo if it has none.
-    const photo: PhotoCapture | undefined = freshEvidence ?? (evidence && photoIsFresh(evidence) ? evidence : undefined)
-    if (needsEntryPhoto(method, type)) {
+    const photo: PhotoCapture | undefined = !checkin.photo
+      ? undefined
+      : (freshEvidence ?? (evidence && photoIsFresh(evidence) ? evidence : undefined))
+    if (requiresEntryPhoto(company.attendanceSettings, method, type)) {
       if (!photo || !(faceShot || freshEvidence)) {
         // Only if the photo went stale with the screen open.
         resumeType.current = type
@@ -828,7 +835,7 @@ export function ClockPage() {
                 </div>
 
                 <div className="space-y-3 tight:space-y-2 land:grid land:grid-cols-2 land:gap-2 land:space-y-0">
-                  {METHODS.filter((m) => m.key !== 'face' || faceAllowed).map((m) => (
+                  {METHODS.filter((m) => checkin[m.key as CheckinMethod]).map((m) => (
                     <button
                       key={m.key}
                       type="button"
@@ -863,6 +870,7 @@ export function ClockPage() {
                   settings={kiosk}
                   onCancel={backToMethod}
                   onConfirmed={(emp, photo) => identify(emp, 'face', photo)}
+                  takesPhoto={checkin.photo}
                 />
               </LightStage>
             )}
@@ -873,6 +881,7 @@ export function ClockPage() {
                   mode={phase}
                   onCancel={backToMethod}
                   onCode={(code, photo) => handleCode(phase, code, photo)}
+                  takesPhoto={checkin.photo}
                   demoCode={mode === 'demo' && candidate ? credentialValue(candidate, phase) : undefined}
                 />
               </FlowCard>
@@ -882,7 +891,7 @@ export function ClockPage() {
               <FlowCard key="number" onBack={backToMethod}>
                 <NumberPinFlow
                   employees={punchable}
-                  steps={3}
+                  steps={checkin.photo ? 3 : 2}
                   onCancel={backToMethod}
                   onIdentified={(emp) => identify(emp, 'employee_number')}
                 />
@@ -905,7 +914,7 @@ export function ClockPage() {
                   stepLabel={method === 'employee_number' ? undefined : 'Paso 2 de 2 · Foto de entrada'}
                   // An entry cannot be saved without its photo; any other movement can, if the camera fails.
                   onSkip={
-                    needsEntryPhoto(method, resumeType.current ?? selectedPunchType ?? 'entry')
+                    requiresEntryPhoto(company.attendanceSettings, method, resumeType.current ?? selectedPunchType ?? 'entry')
                       ? undefined
                       : () => {
                           setEvidence(null)
@@ -1243,7 +1252,7 @@ export function ClockPage() {
                     </div>
                   ) : null}
 
-                  {needsEntryPhoto(method, lastPunch.type) ? (
+                  {requiresEntryPhoto(company.attendanceSettings, method, lastPunch.type) ? (
                     <p className="mt-3 text-sm text-slate-600">
                       {mode === 'demo' ? 'Foto guardada en este dispositivo de demostración.' :
                         pendingSync > 0 ? 'Entrada y foto guardadas en este equipo; sincronización pendiente.' : 'Foto vinculada a la entrada para revisión.'}

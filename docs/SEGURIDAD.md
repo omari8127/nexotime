@@ -22,7 +22,7 @@ reloj, empleado, supervisor, administrador y dueño. No toca la base real.
 | Permisos por rol; el plan y el cobro solo los cambia el proveedor | `migrations/017`, `027` |
 | Intentos repetidos de contraseña o PIN se bloquean | `migrations/010`, `029` |
 | Periodos cerrados no se modifican | `migrations/016` |
-| La entrada por número + PIN, QR o código de barras se guarda con foto de la cara | `migrations/033`, `patches/NX01` |
+| La entrada por número + PIN, QR o código de barras se guarda con foto de la cara, salvo que la empresa la apague (Configuración → Métodos de registro) | `migrations/033`, `034`, `patches/NX01` |
 | Retardo y horas de reloj, empleado y celular los calcula el servidor | `migrations/032` |
 | Historial de todo cambio, escrito por la base, no editable, con huellas encadenadas | `migrations/032` |
 | Bitácora con la hora del servidor y la identidad de la sesión | `migrations/032` |

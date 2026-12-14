@@ -65,7 +65,19 @@ export interface Payment {
   createdAt: ISODateTime
 }
 
+/** Configuración → Métodos de registro. A missing value means "on". */
+export interface CheckinSettings {
+  /** Take and keep a photo of who checks in at the reloj. */
+  photo?: boolean
+  face?: boolean
+  qr?: boolean
+  barcode?: boolean
+  /** Employee number + PIN. */
+  number?: boolean
+}
+
 export interface AttendanceSettings {
+  checkin?: CheckinSettings
   /** Grace period in minutes before an entry counts as a late arrival. */
   entryToleranceMinutes: number
   /** Minutes past scheduled entry after which the day is marked as absent. */

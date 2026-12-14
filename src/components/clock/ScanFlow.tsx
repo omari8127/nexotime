@@ -19,6 +19,7 @@ export function ScanFlow({
   onCode,
   onCancel,
   demoCode,
+  takesPhoto = true,
 }: {
   mode: 'qr' | 'barcode'
   /** `photo` is the frame grabbed when the code was read: it is saved with the movement.
@@ -27,6 +28,8 @@ export function ScanFlow({
   onCancel: () => void
   /** Demo mode only: a valid code to use when there is no badge at hand. */
   demoCode?: string
+  /** False when the company turned photos off (Configuración → Métodos de registro). */
+  takesPhoto?: boolean
 }) {
   const [manual, setManual] = useState('')
   const isQr = mode === 'qr'
@@ -70,7 +73,7 @@ export function ScanFlow({
             ? 'Se registra automáticamente al leerlo.'
             : 'También funciona con un lector USB: escanea con este campo activo.'}
         </p>
-        <p className="text-xs text-slate-400">Al entrar se toma además una foto de tu cara.</p>
+        {takesPhoto ? <p className="text-xs text-slate-400">Al entrar se toma además una foto de tu cara.</p> : null}
       </div>
 
       {error ? <KioskAlert message={error} shakeKey={errorTick} /> : null}
