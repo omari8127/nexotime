@@ -1,32 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { BrowserMultiFormatReader } from '@zxing/browser'
-import { BarcodeFormat, DecodeHintType } from '@zxing/library'
 import { CameraOff, LoaderCircle } from 'lucide-react'
 import { videoFrameCanvas } from '@/lib/camera'
+import { prepareCodeReader, readCode, type ScanKind } from '@/lib/codeReader'
 import { encodePhotoCapture, KIOSK_PHOTO_MAX_SIDE, type PhotoCapture } from '@/lib/photoEvidence'
 
-type ScanKind = 'qr' | 'barcode'
-
-const FORMATS: Record<ScanKind, BarcodeFormat[]> = {
-  qr: [BarcodeFormat.QR_CODE],
-  barcode: [
-    BarcodeFormat.CODE_128,
-    BarcodeFormat.CODE_39,
-    BarcodeFormat.EAN_13,
-    BarcodeFormat.EAN_8,
-    BarcodeFormat.UPC_A,
-    BarcodeFormat.ITF,
-  ],
-}
-
-interface NativeDetectorCtor {
-  new (opts: { formats: string[] }): { detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> }
-}
-
-const NATIVE_FORMATS: Record<ScanKind, string[]> = {
-  qr: ['qr_code'],
-  barcode: ['code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'itf'],
-}
+/** Pixels of the longest side that are analysed: enough for a badge at arm's length, light for a tablet. */
+const READ_SIDE = 960
 
 function describeCameraError(err: unknown): string {
   const name = err instanceof DOMException ? err.name : ''
@@ -51,8 +30,8 @@ export interface CameraScannerHandle {
 }
 
 /**
- * Live camera decoding (ZXing). Calls `onDecode` for every frame that contains
- * a code — the parent debounces. The camera is always released on unmount.
+ * Live camera decoding. Calls `onDecode` for every frame that contains a code — the parent
+ * debounces. The camera is always released on unmount.
  */
 export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; onDecode: (text: string) => void }>(
   function CameraScanner({ kind, onDecode }, ref) {
@@ -75,89 +54,87 @@ export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; o
 
   useEffect(() => {
     let stopped = false
-    let stop: (() => void) | undefined
+    let stream: MediaStream | undefined
+    let timer: number | undefined
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d', { willReadFrequently: true })
 
-    // Where the browser has its own hardware-accelerated detector (below), the software decoder is only a
-    // backup: running both flat out on the same feed is what made weak tablets stutter on this screen.
-    const native = typeof (window as unknown as { BarcodeDetector?: unknown }).BarcodeDetector === 'function'
-    const hints = new Map()
-    hints.set(DecodeHintType.POSSIBLE_FORMATS, FORMATS[kind])
-    if (!native) hints.set(DecodeHintType.TRY_HARDER, true)
-    const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: native ? 450 : 160 })
-
-    if (!videoRef.current) return
-    reader
-      .decodeFromConstraints(
-        { audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } },
-        videoRef.current,
-        (result) => {
-          if (result && !stopped) decodeRef.current(result.getText())
-        },
-      )
-      .then((controls) => {
-        if (stopped) {
-          controls.stop()
-          return
+    const tick = async () => {
+      const video = videoRef.current
+      if (stopped || !video || !context) return
+      try {
+        if (video.readyState >= 2 && video.videoWidth) {
+          const scale = Math.min(1, READ_SIDE / Math.max(video.videoWidth, video.videoHeight))
+          canvas.width = Math.round(video.videoWidth * scale)
+          canvas.height = Math.round(video.videoHeight * scale)
+          context.drawImage(video, 0, 0, canvas.width, canvas.height)
+          const text = await readCode(context.getImageData(0, 0, canvas.width, canvas.height), kind)
+          if (text && !stopped) decodeRef.current(text)
         }
-        stop = () => controls.stop()
-        setState('ready')
-      })
-      .catch((err: unknown) => {
+      } catch {
+        /* a frame that could not be read: try the next one */
+      }
+      if (!stopped) timer = window.setTimeout(tick, 80)
+    }
+
+    const start = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        })
+      } catch (err) {
         if (stopped) return
         setMessage(describeCameraError(err))
         setState('error')
-      })
+        return
+      }
+      const video = videoRef.current
+      if (stopped || !video) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      // Cameras that can focus by themselves should keep doing it while the badge moves closer.
+      await stream
+        .getVideoTracks()[0]
+        ?.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] })
+        .catch(() => undefined)
+      video.srcObject = stream
+      await video.play().catch(() => undefined)
+      try {
+        await prepareCodeReader()
+      } catch {
+        if (stopped) return
+        setMessage('No se pudo preparar el lector. Usa un lector USB o escribe el código.')
+        setState('error')
+        return
+      }
+      if (stopped) return
+      setState('ready')
+      void tick()
+    }
+    void start()
 
     return () => {
       stopped = true
-      stop?.()
-      const stream = videoRef.current?.srcObject as MediaStream | null
+      if (timer) clearTimeout(timer)
       stream?.getTracks().forEach((t) => t.stop())
     }
   }, [kind])
 
-  // Chrome on Android / ChromeOS ships a hardware-accelerated detector that is far
-  // better than software decoding on small or low-contrast barcodes. When it is
-  // there, run it on the same video feed as a second reader.
-  useEffect(() => {
-    if (state !== 'ready') return
-    const Detector = (window as unknown as { BarcodeDetector?: NativeDetectorCtor }).BarcodeDetector
-    const video = videoRef.current
-    if (!Detector || !video) return
-    let cancelled = false
-    const detector = new Detector({ formats: NATIVE_FORMATS[kind] })
-    let timer: number | undefined
-    const tick = async () => {
-      if (cancelled) return
-      try {
-        if (video.readyState >= 2) {
-          const found = await detector.detect(video)
-          if (found[0]?.rawValue && !cancelled) decodeRef.current(found[0].rawValue)
-        }
-      } catch {
-        /* unsupported format / frame not ready: keep trying */
-      }
-      timer = window.setTimeout(tick, 150)
-    }
-    tick()
-    return () => {
-      cancelled = true
-      if (timer) clearTimeout(timer)
-    }
-  }, [state, kind])
-
   return (
-    <div className="relative h-64 w-64 overflow-hidden rounded-lg border border-slate-300 bg-slate-900">
+    <div className="relative aspect-square w-[min(22rem,100%,52dvh)] shrink-0 overflow-hidden rounded-2xl border border-slate-300 bg-slate-900">
+      {/* Mirrored like the face screen: move the badge right and it goes right. Reading uses the true image. */}
       <video
         ref={videoRef}
         muted
         playsInline
-        className={`h-full w-full object-cover ${state === 'ready' ? '' : 'invisible'}`}
+        className={`h-full w-full -scale-x-100 object-cover ${state === 'ready' ? '' : 'invisible'}`}
       />
       {/* viewfinder corners */}
       {state === 'ready'
-        ? ['left-3 top-3 border-l-[3px] border-t-[3px]', 'right-3 top-3 border-r-[3px] border-t-[3px]', 'left-3 bottom-3 border-b-[3px] border-l-[3px]', 'right-3 bottom-3 border-b-[3px] border-r-[3px]'].map(
-            (c) => <span key={c} className={`absolute h-7 w-7 rounded-sm border-white/70 ${c}`} />,
+        ? ['left-4 top-4 border-l-4 border-t-4', 'right-4 top-4 border-r-4 border-t-4', 'left-4 bottom-4 border-b-4 border-l-4', 'right-4 bottom-4 border-b-4 border-r-4'].map(
+            (c) => <span key={c} className={`absolute h-10 w-10 rounded-md border-white/80 ${c}`} />,
           )
         : null}
       {state !== 'ready' ? (

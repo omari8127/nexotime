@@ -71,6 +71,7 @@ import {
   PUNCH_TYPE_LABEL,
 } from '@/lib/attendance'
 import { workDateFor } from '@/lib/shift'
+import { prepareCodeReader } from '@/lib/codeReader'
 import { weekDates } from '@/lib/week'
 import { formatClock24, formatDuration, formatLongDate, formatTime12 } from '@/lib/utils'
 import type { CaptureMethod, Employee, Punch, PunchLocation, PunchType } from '@/types'
@@ -172,6 +173,10 @@ export function ClockPage() {
     const id = requestAnimationFrame(() => void loadFaceApi().catch(() => undefined))
     return () => cancelAnimationFrame(id)
   }, [wantsFace])
+  // The QR / barcode reader too, so the first badge of the day is read at once.
+  useEffect(() => {
+    void prepareCodeReader().catch(() => undefined)
+  }, [])
   const [bootSkipped, setBootSkipped] = useState(false)
   const [bootSlow, setBootSlow] = useState(false)
   const engineLoading = engine === 'idle' || engine === 'downloading' || engine === 'preparing'

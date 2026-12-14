@@ -14,8 +14,6 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.117.0",
     "@vladmandic/human": "3.3.6",
-    "@zxing/browser": "^0.2.1",
-    "@zxing/library": "^0.23.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
@@ -28,7 +26,8 @@
     "react-router-dom": "^7.18.3",
     "recharts": "^3.10.1",
     "tailwind-merge": "^3.6.0",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
