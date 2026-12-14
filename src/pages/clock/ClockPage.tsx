@@ -49,7 +49,7 @@ import { useDataStore } from '@/store/dataStore'
 import { useUpdateStore } from '@/lib/appUpdate'
 import { useSyncStore } from '@/store/syncStore'
 import { applyTheme, useUIStore } from '@/store/uiStore'
-import { KIOSK_DEFAULTS, kioskDevice, pickKioskBranch, punchableEmployees, resolveKiosk } from '@/lib/kiosk'
+import { KIOSK_DEFAULTS, idleReturnMs, kioskDevice, pickKioskBranch, punchableEmployees, resolveKiosk } from '@/lib/kiosk'
 import { CODE_ERROR_TEXT, credentialValue, findEmployeeByCode } from '@/lib/credentials'
 import { useClockReader, useLiveClock, formatClockTime } from '@/hooks/useLiveClock'
 import { useFullscreen } from '@/hooks/useFullscreen'
@@ -370,6 +370,25 @@ export function ClockPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
+  // Nobody touching the screen: back to "Registra tu asistencia", so the next person never finds someone
+  // else's half-done registration. Any tap or key starts the count again.
+  const idleLimit = idleReturnMs(phase, kiosk.autoRegister)
+  useEffect(() => {
+    if (!idleLimit) return
+    let id = window.setTimeout(reset, idleLimit)
+    const again = () => {
+      clearTimeout(id)
+      id = window.setTimeout(reset, idleLimit)
+    }
+    const events = ['pointerdown', 'keydown', 'input', 'wheel', 'touchmove']
+    events.forEach((name) => window.addEventListener(name, again, true))
+    return () => {
+      clearTimeout(id)
+      events.forEach((name) => window.removeEventListener(name, again, true))
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, idleLimit])
+
   // Which identification is current: leaving the screen while the server answers cancels it.
   const identifyTurn = useRef(0)
   const [checking, setChecking] = useState(false)
@@ -450,24 +469,40 @@ export function ClockPage() {
         return
       }
     }
-    // Number + PIN: the PIN says who they claim to be, the camera step checks it is really them. An
-    // employee with an enrolled face is compared with it; one without gets a photo for the record.
-    // Every movement keeps its photo. Only then does the movement go through.
-    if (capture === 'employee_number') {
-      const enrolled = faceAllowed && kiosk.faceCheckOnPin && faceCandidates([emp]).length > 0
-      setVerifyMode(enrolled ? 'verify' : 'evidence')
-      setPhase('verify')
-      return
-    }
-    // Coming in with a badge: a photo of the face first.
-    if (type && needsEntryPhoto(capture, type)) {
-      setEvidence(null)
-      setPendingPhoto(undefined)
-      setVerifyMode('evidence')
-      setPhase('verify')
+    const step = cameraStep(emp, capture, type)
+    if (step) {
+      openCamera(step)
       return
     }
     setPhase(kiosk.autoRegister && type ? 'confirm' : 'punch')
+  }
+
+  /**
+   * The camera step that has to happen BEFORE anything can be registered, so nobody presses "registrar",
+   * walks away and leaves the photo waiting. Number + PIN always (the PIN says who they claim to be, the
+   * camera checks it is really them, or keeps a photo for the record); a badge only when coming in.
+   */
+  function cameraStep(emp: Employee, capture: CaptureMethod, type: PunchType | undefined): 'verify' | 'evidence' | null {
+    if (capture === 'employee_number') {
+      return faceAllowed && kiosk.faceCheckOnPin && faceCandidates([emp]).length > 0 ? 'verify' : 'evidence'
+    }
+    return type && needsEntryPhoto(capture, type) ? 'evidence' : null
+  }
+
+  function openCamera(step: 'verify' | 'evidence') {
+    // The frame taken while the badge was read does not stand in for the photo of the face.
+    setEvidence(null)
+    setPendingPhoto(undefined)
+    setVerifyMode(step)
+    setPhase('verify')
+  }
+
+  /** Another movement picked on the "can't register" screen: same rule, camera first. */
+  function chooseInstead(type: PunchType) {
+    setSelectedPunchType(type)
+    const step = employee && !faceShot ? cameraStep(employee, method, type) : null
+    if (step) openCamera(step)
+    else setPhase(kiosk.autoRegister ? 'confirm' : 'punch')
   }
 
   async function doPunch(type: PunchType, freshEvidence?: PhotoCapture) {
@@ -478,9 +513,9 @@ export function ClockPage() {
     const photo: PhotoCapture | undefined = freshEvidence ?? (evidence && photoIsFresh(evidence) ? evidence : undefined)
     if (needsEntryPhoto(method, type)) {
       if (!photo || !(faceShot || freshEvidence)) {
+        // Only if the photo went stale with the screen open.
         resumeType.current = type
-        const compare = method === 'employee_number' && faceAllowed && kiosk.faceCheckOnPin && faceCandidates([employee]).length > 0
-        setVerifyMode(compare ? 'verify' : 'evidence')
+        setVerifyMode(cameraStep(employee, method, type) ?? 'evidence')
         setPhase('verify')
         return
       }
@@ -1115,10 +1150,7 @@ export function ClockPage() {
                   minutes: kiosk.minGapMinutes,
                   now: formatClock24(readClock()),
                 })}
-                onChoose={(t) => {
-                  setSelectedPunchType(t)
-                  setPhase(kiosk.autoRegister ? 'confirm' : 'punch')
-                }}
+                onChoose={chooseInstead}
                 onClose={reset}
                 closeAfterMs={BLOCKED_SCREEN_MS}
               />

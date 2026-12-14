@@ -75,3 +75,13 @@ export function resolveKiosk(settings: AttendanceSettings | undefined): Resolved
     exitPin: /^\d{4,8}$/.test(k.exitPin ?? '') ? (k.exitPin as string) : KIOSK_DEFAULTS.exitPin,
   }
 }
+
+/**
+ * How long a kiosk screen may sit untouched before going back to the start (null: it leaves by itself).
+ * The camera screens get longer, because standing still in front of them is using them.
+ */
+export function idleReturnMs(screen: string, autoRegister: boolean): number | null {
+  if (screen === 'idle' || screen === 'success' || screen === 'blocked') return null
+  if (screen === 'confirm' && autoRegister) return null
+  return screen === 'face' || screen === 'verify' ? 45_000 : 30_000
+}
