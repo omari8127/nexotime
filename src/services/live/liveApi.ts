@@ -53,6 +53,7 @@ import {
   scheduleFromRow,
   scheduleToRow,
 } from '@/services/live/mappers'
+import type { HistoryRow } from '@/lib/history'
 
 function client() {
   if (!supabase) throw new Error('Supabase no está configurado (faltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).')
@@ -555,6 +556,34 @@ export async function liveInsertAudit(entry: AuditLog) {
   const db = client()
   const { error } = await db.from('audit_log').insert(auditToRow(entry))
   if (error && error.code !== '23505') throw new Error(error.message)
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Change history written by the database (migration 032)                     */
+/* -------------------------------------------------------------------------- */
+
+const historyMissing = (e: { code?: string; message: string }) =>
+  e.code === '42P01' || e.code === 'PGRST205' || e.code === 'PGRST202' || /record_history|history_verify/.test(e.message)
+
+/** Newest first, older than `before`. `null` when the database does not have migration 032 yet. */
+export async function liveFetchHistory(limit: number, before?: number): Promise<HistoryRow[] | null> {
+  let query = client()
+    .from('record_history')
+    .select('seq, table_name, operation, label, actor_name, actor_role, ip, changed_at, old_data, new_data, hash')
+    .order('seq', { ascending: false })
+    .limit(limit)
+  if (before !== undefined) query = query.lt('seq', before)
+  const { data, error } = await query
+  if (error) {
+    if (historyMissing(error)) return null
+    throw new Error(error.message)
+  }
+  return data as HistoryRow[]
+}
+
+/** The database recomputes every row's fingerprint and says whether the chain is whole. */
+export async function liveVerifyHistory() {
+  return check(await client().rpc('history_verify')) as { ok: boolean; total: number; brokenAt?: number; brokenDate?: string; lastHash?: string }
 }
 
 export async function liveUpdateProfile(id: string, patch: Partial<User>) {

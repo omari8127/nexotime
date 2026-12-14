@@ -66,7 +66,9 @@ export async function printCredentials(
   .bar { margin-top: auto; width: 100% } .bar svg { display: block; width: 100%; height: auto; max-height: 9mm }
   @media screen { body { padding: 16px; background: #f1f5f9 } .card { background: #fff } }
 </style></head><body><main class="sheet">${cards}</main>
-<script>window.onload = function () { setTimeout(function () { window.print() }, 300) }<\/script></body></html>`)
+</body></html>`)
   win.document.close()
+  // Asked from here: the site's security policy does not allow scripts written inside a page.
+  setTimeout(() => win.print(), 500)
   return 'ok'
 }

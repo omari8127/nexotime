@@ -12,6 +12,8 @@ import { useDataStore } from '@/store/dataStore'
 import { ROLES } from '@/data/roles'
 import { buildWorkbookPayload, downloadCSV } from '@/services/exportService'
 import type { AuditAction } from '@/types'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { HistoryPanel } from '@/components/audit/HistoryPanel'
 
 const ACTION_LABEL: Record<AuditAction, string> = {
   'attendance.edit': 'Editó registro de asistencia',
@@ -95,14 +97,24 @@ export function AuditPage() {
     <div className="space-y-6">
       <PageHeader
         title="Auditoría"
-        description="Cada modificación de asistencia, empleado o configuración queda registrada aquí."
-        actions={
-          <Button variant="secondary" onClick={exportCsv}>
-            <Download className="h-4 w-4" />
-            Exportar CSV
-          </Button>
-        }
+        description="Qué cambió, quién lo hizo y cuándo."
       />
+
+      <Tabs defaultValue="history">
+        <TabsList>
+          <TabsTrigger value="history">Historial de cambios</TabsTrigger>
+          <TabsTrigger value="log">Bitácora del panel</TabsTrigger>
+        </TabsList>
+        <TabsContent value="history">
+          <HistoryPanel />
+        </TabsContent>
+        <TabsContent value="log" className="space-y-4">
+      <div className="flex justify-end">
+        <Button variant="secondary" onClick={exportCsv}>
+          <Download className="h-4 w-4" />
+          Exportar CSV
+        </Button>
+      </div>
 
       <Card className="p-4">
         <div className="grid gap-2 sm:grid-cols-[1fr_240px]">
@@ -171,6 +183,8 @@ export function AuditPage() {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
