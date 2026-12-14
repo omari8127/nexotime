@@ -35,6 +35,7 @@ import { LiveTime } from '@/components/clock/LiveTime'
 import { ExitCodeSetup } from '@/components/clock/ExitCodeSetup'
 import { useDeviceUse } from '@/hooks/useDeviceUse'
 import { enterSharedMode, lockPanel, unlockPanel } from '@/lib/deviceUse'
+import { panelSession } from '@/lib/sessionKeep'
 import { signOutLive } from '@/services/live/liveApi'
 import { can as roleCan, isStaffRole } from '@/data/roles'
 import { needsEntryPhoto, photoIsFresh, type PhotoCapture } from '@/lib/photoEvidence'
@@ -264,6 +265,10 @@ export function ClockPage() {
     if (deviceUse === 'kiosk' || dedicatedAccount) lockPanel()
     else if (sharedDevice) enterSharedMode()
   }, [deviceUse, dedicatedAccount, sharedDevice])
+  // A working reloj must still be signed in after the app is closed, however its session was started.
+  useEffect(() => {
+    if (mode === 'live') panelSession.keep()
+  }, [mode])
   // Why a movement could not be registered, shown as a full screen instead of a corner toast.
   const [blockedMessage, setBlockedMessage] = useState('')
   const pendingSync = useSyncStore((s) => s.pending)
@@ -1338,6 +1343,11 @@ export function ClockPage() {
         open={showExitGate}
         expectedPin={kiosk.exitPin}
         signsOut={dedicatedAccount}
+        note={
+          sharedDevice
+            ? 'Este reloj usa una cuenta de administración. Es más seguro usar la cuenta «Reloj checador (tablet)»: créala en Usuarios → Nuevo usuario.'
+            : undefined
+        }
         onClose={() => setShowExitGate(false)}
         // A full load, not a route change: the tablet's page may be days old, and the panel must come from the current build.
         // The code was typed correctly: back to the welcome page ("Sesión iniciada" menu: panel, clock, portal),

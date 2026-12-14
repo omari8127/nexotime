@@ -8,7 +8,7 @@ import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
 import { enterSharedMode, getDeviceUse, isSharedMode, setDeviceUse } from '@/lib/deviceUse'
 import { InstallAppBanner } from '@/components/shared/InstallAppBanner'
-import { isStaffRole } from '@/data/roles'
+import { ROLES, isStaffRole } from '@/data/roles'
 import { useDataStore } from '@/store/dataStore'
 import { demoPortalAccess, portalApi } from '@/services/portal/portalApi'
 import { readPortalToken, readRememberedAccess, rememberAccess, rememberLink, savePortalToken } from '@/services/portal/portalSession'
@@ -52,6 +52,7 @@ export function ActivationPage() {
   useEffect(() => {
     if (signedIn && liveStaff) enterSharedMode()
   }, [signedIn, liveStaff])
+  const role = useDataStore((s) => s.currentUser.role)
   const sample = demoPortalAccess()
 
   const [picked, setMode] = useState<Mode>(forClock ? 'kiosk' : 'employee')
@@ -282,6 +283,15 @@ export function ActivationPage() {
                 </li>
               ))}
             </ul>
+            {signedIn && liveStaff ? (
+              <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900">
+                <p className="font-semibold">Estás usando una cuenta de {ROLES[role].label}</p>
+                <p className="mt-1 leading-relaxed">
+                  Si aquí van a checar los empleados, es más seguro usar la cuenta «Reloj checador (tablet)», que no
+                  puede abrir el panel. Créala en <b>Usuarios → Nuevo usuario</b>, cierra esta sesión y entra con ella.
+                </p>
+              </div>
+            ) : null}
             <Button
               size="lg"
               className="w-full"

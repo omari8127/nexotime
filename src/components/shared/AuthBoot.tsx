@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isSupabaseConfigured, supabase } from '@/lib/supabaseClient'
+import { panelSession } from '@/lib/sessionKeep'
 import { restoreSession } from '@/services/live/liveApi'
 import { syncServerClock } from '@/services/live/serverClock'
 import {
@@ -103,6 +104,8 @@ export function AuthBoot() {
 
     const { data } = client.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
+        // Another tab signed out of its own, temporary session: this one still has its session.
+        if (panelSession.hasSession()) return
         setStatus('anonymous')
         if (useDataStore.getState().mode === 'live') {
           switchToDemo()

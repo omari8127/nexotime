@@ -6,8 +6,9 @@ import { AuthShell } from '@/pages/auth/AuthShell'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/input'
 import { isSupabaseConfigured } from '@/lib/supabaseClient'
+import { isStaffRole } from '@/data/roles'
 import { normalizeRfc } from '@/lib/companyAccess'
-import { leaveSharedMode, setDeviceUse } from '@/lib/deviceUse'
+import { getDeviceUse, leaveSharedMode, setDeviceUse } from '@/lib/deviceUse'
 import { signIn } from '@/services/live/liveApi'
 import { useDataStore } from '@/store/dataStore'
 import { useAuthStore } from '@/store/authStore'
@@ -45,6 +46,9 @@ export function LoginPage() {
     if (remembered && input.value === remembered) input.select()
   }
   const [password, setPassword] = useState('')
+  // The reloj checador always stays signed in; anywhere else it is a choice, off unless ticked.
+  const clockDevice = next === '/clock' || getDeviceUse() === 'kiosk'
+  const [keep, setKeep] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -58,7 +62,7 @@ export function LoginPage() {
     setLoading(true)
     try {
       const byRfc = !user.includes('@')
-      const bundle = await signIn(byRfc ? normalizeRfc(user) : user.trim(), password)
+      const bundle = await signIn(byRfc ? normalizeRfc(user) : user.trim(), password, clockDevice || keep)
       try {
         localStorage.setItem(USER_KEY, byRfc ? normalizeRfc(user) : user.trim())
       } catch {
@@ -71,7 +75,8 @@ export function LoginPage() {
       if (next === '/clock') setDeviceUse('kiosk')
       // The password was just typed: whoever did is back to working in the panel.
       leaveSharedMode()
-      navigate(next)
+      // Setting up the reloj with a person's account: the activation screen first, which advises the reloj one.
+      navigate(next === '/clock' && isStaffRole(bundle.currentUser.role) ? '/activar?modo=reloj' : next)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión.')
     } finally {
@@ -156,6 +161,23 @@ export function LoginPage() {
               placeholder="••••••••"
             />
           </div>
+          {clockDevice ? null : (
+            <label className="flex items-start gap-2.5 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-5 w-5 shrink-0 accent-slate-900"
+                checked={keep}
+                onChange={(e) => setKeep(e.target.checked)}
+              />
+              <span>
+                Mantener sesión iniciada en este equipo
+                <span className="block text-xs text-slate-500">
+                  Márcalo solo si el equipo es tuyo. Sin marcar, la sesión se cierra al cerrar la pestaña o el
+                  navegador.
+                </span>
+              </span>
+            </label>
+          )}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

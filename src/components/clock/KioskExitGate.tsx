@@ -19,6 +19,7 @@ export function KioskExitGate({
   onSuccess,
   signsOut = false,
   message,
+  note,
 }: {
   open: boolean
   expectedPin: string
@@ -28,6 +29,8 @@ export function KioskExitGate({
   signsOut?: boolean
   /** Replaces the usual explanation under the title. */
   message?: string
+  /** A piece of advice for whoever is leaving (never on the screens where staff register). */
+  note?: string
 }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
@@ -104,6 +107,11 @@ export function KioskExitGate({
               ? 'Solo el administrador puede cerrar la sesión de esta tablet.'
               : 'Solo el administrador puede salir del reloj checador.')}
         </p>
+        {note ? (
+          <p className="mx-auto mt-2 rounded-xl bg-amber-50 px-3 py-2 text-left text-xs leading-snug text-amber-900 ring-1 ring-amber-200">
+            {note}
+          </p>
+        ) : null}
 
         <div
           className={cn(

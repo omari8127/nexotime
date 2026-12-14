@@ -3,6 +3,7 @@
  * outside `src/services/live` and `src/store/dataStore.ts` should import
  * `@/lib/supabaseClient` directly — that keeps the swap-in seam narrow.
  */
+import { panelSession } from '@/lib/sessionKeep'
 import { packDays } from '@/lib/rotation'
 import { getLocalPhoto, removeLocalPhoto } from '@/services/evidence/localPhotos'
 import type { AttendancePhoto } from '@/lib/photoEvidence'
@@ -130,11 +131,14 @@ async function ownerEmailFor(rfc: string, password: string): Promise<string> {
   return answer.email
 }
 
-export async function signIn(identifier: string, password: string): Promise<LiveBundle> {
+/** `keep`: "Mantener sesión iniciada"; without it the session ends when the tab or the browser is closed. */
+export async function signIn(identifier: string, password: string, keep = true): Promise<LiveBundle> {
   const db = client()
   const email = identifier.includes('@') ? identifier.trim() : await ownerEmailFor(identifier, password)
+  const undo = panelSession.beginSignIn(keep)
   const { data, error } = await db.auth.signInWithPassword({ email, password })
   if (error) {
+    undo()
     throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : friendlyAuthError(error.message))
   }
 
@@ -164,8 +168,11 @@ export async function requestPasswordReset(email: string) {
 
 /** Sets a new password for whoever holds the current session (the one the recovery link opened). */
 export async function updateOwnPassword(password: string) {
-  const { error } = await client().auth.updateUser({ password })
+  const db = client()
+  const { error } = await db.auth.updateUser({ password })
   if (error) throw new Error(error.message)
+  // A new password closes the account everywhere else: the way to cut off a device that was lost.
+  await db.auth.signOut({ scope: 'others' }).catch(() => undefined)
 }
 
 /** Returns null only when there is no stored session. A failed profile fetch
@@ -193,10 +200,12 @@ function cacheBundle(bundle: LiveBundle): LiveBundle {
   return bundle
 }
 
+/** "Cerrar sesión" closes only this device: signing out on a computer must not stop the reloj that uses the
+ *  same account. A lost device is cut off by deactivating its user (Usuarios) or changing the password. */
 export async function signOutLive() {
   const db = client()
   clearSnapshot()
-  await db.auth.signOut()
+  await db.auth.signOut({ scope: 'local' })
 }
 
 /**

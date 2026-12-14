@@ -28,6 +28,9 @@ reloj, empleado, supervisor, administrador y dueño. No toca la base real.
 | Bitácora con la hora del servidor y la identidad de la sesión | `migrations/032` |
 | La página solo ejecuta código propio (Content-Security-Policy) | `vercel.json` |
 | Exportaciones a CSV sin fórmulas inyectadas | `src/services/exportService.ts` |
+| El panel no queda abierto al cerrar la pestaña, salvo "Mantener sesión iniciada" (el reloj siempre se queda) | `src/lib/sessionKeep.ts` |
+| "Cerrar sesión" cierra solo ese equipo; cambiar la contraseña cierra los demás | `src/services/live/liveApi.ts` |
+| Un usuario desactivado (p. ej. un iPad perdido) ya no lee ni guarda nada | Usuarios → Desactivar, `migrations/018` |
 | Dependencias sin vulnerabilidades conocidas (`npm audit`, 14-12-2026) | `package-lock.json` |
 
 ## Para un auditor

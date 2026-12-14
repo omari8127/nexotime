@@ -7,6 +7,8 @@ import { Avatar } from '@/components/ui/misc'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { UserFormDialog } from '@/components/users/UserFormDialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { toast } from '@/components/ui/toast'
 import { usePermissions } from '@/hooks/useScopedData'
 import {
   Table,
@@ -66,6 +68,13 @@ export function UsersPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<User | undefined>()
   const canManage = can('users.manage')
+  const updateUserAccess = useDataStore((s) => s.updateUserAccess)
+  const [deactivating, setDeactivating] = useState<User | undefined>()
+  const setActive = (user: User, active: boolean) => {
+    const failure = updateUserAccess(user.id, { active }, currentUser)
+    if (failure) toast.error('No se pudo cambiar', failure)
+    else toast.success(active ? 'Cuenta activada' : 'Cuenta desactivada', user.name)
+  }
 
   return (
     <div className="space-y-6">
@@ -118,6 +127,11 @@ export function UsersPage() {
                     <Badge variant={u.role === 'owner' || u.role === 'admin' ? 'default' : 'secondary'}>
                       {ROLES[u.role].label}
                     </Badge>
+                    {u.active === false ? (
+                      <Badge variant="destructive" className="ml-1.5">
+                        Desactivado
+                      </Badge>
+                    ) : null}
                   </TableCell>
                   <TableCell className="hidden max-w-[260px] text-sm text-muted-foreground xl:table-cell">
                     {u.role === 'employee'
@@ -145,6 +159,15 @@ export function UsersPage() {
                         >
                           Entrar como
                         </button>
+                      ) : null}
+                      {canManage && u.id !== currentUser.id && (u.role !== 'owner' || currentUser.role === 'owner') ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => (u.active === false ? setActive(u, true) : setDeactivating(u))}
+                        >
+                          {u.active === false ? 'Activar' : 'Desactivar'}
+                        </Button>
                       ) : null}
                       {canManage && (u.role !== 'owner' || currentUser.role === 'owner') ? (
                         <Button
@@ -228,6 +251,32 @@ export function UsersPage() {
       </Card>
 
       <UserFormDialog open={formOpen} onOpenChange={setFormOpen} user={editing} />
+
+      <Dialog open={!!deactivating} onOpenChange={(open) => !open && setDeactivating(undefined)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>¿Desactivar a {deactivating?.name}?</DialogTitle>
+            <DialogDescription>
+              Ya no podrá entrar ni guardar nada, en ningún equipo. No se borra su historial y la puedes volver a
+              activar cuando quieras.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeactivating(undefined)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (deactivating) setActive(deactivating, false)
+                setDeactivating(undefined)
+              }}
+            >
+              Desactivar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
