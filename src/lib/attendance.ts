@@ -277,6 +277,64 @@ export function recomputeRecord(
 }
 
 /* -------------------------------------------------------------------------- */
+/*  What a day is called on screen and in the files                            */
+/* -------------------------------------------------------------------------- */
+
+export type ShownStatusKey = AttendanceStatus | 'rest_worked' | 'off_schedule' | 'early_exit' | 'long_lunch'
+
+export interface ShownStatus {
+  key: ShownStatusKey
+  label: string
+  tone: 'success' | 'warning' | 'destructive' | 'muted' | 'default'
+}
+
+const SHOWN: Record<ShownStatusKey, Omit<ShownStatus, 'key'>> = {
+  present: { label: 'Presente', tone: 'success' },
+  late: { label: 'Retardo', tone: 'warning' },
+  absent: { label: 'Falta', tone: 'destructive' },
+  incomplete: { label: 'Incompleto', tone: 'default' },
+  overtime: { label: 'Hora extra', tone: 'default' },
+  rest: { label: 'Descanso', tone: 'muted' },
+  rest_worked: { label: 'Trabajó en descanso', tone: 'warning' },
+  off_schedule: { label: 'Fuera de horario', tone: 'warning' },
+  early_exit: { label: 'Salida anticipada', tone: 'warning' },
+  long_lunch: { label: 'Comida excedida', tone: 'warning' },
+}
+
+/** Arriving more than this before the shift is not "on time": it is another moment of the day. */
+export const EARLY_ARRIVAL_LIMIT_MINUTES = 180
+
+/**
+ * The stored status has only six values and says nothing about leaving early, a long lunch or an entry
+ * far from the shift, so those days showed up green ("Presente"). This names them from the schedule;
+ * nothing stored changes.
+ */
+export function describeStatus(
+  record: AttendanceRecord,
+  schedule: Schedule | undefined,
+  settings: AttendanceSettings,
+): ShownStatus {
+  const shown = (key: ShownStatusKey): ShownStatus => ({ key, ...SHOWN[key] })
+  const entry = punch(record.punches, 'entry')
+  if (!entry || !schedule) return shown(record.status)
+  const day = scheduleDayFor(schedule, weekdayFromISO(record.date))
+  if (!day?.enabled) return shown('rest_worked')
+  if (record.status === 'absent' || record.status === 'incomplete') return shown(record.status)
+
+  const at = toMinutes(entry.time)
+  const from = toMinutes(day.entry)
+  const to = toMinutes(day.exit)
+  // A shift that crosses midnight is left alone: its hours cannot be compared this way.
+  if (to > from && (at >= to || from - at > EARLY_ARRIVAL_LIMIT_MINUTES)) return shown('off_schedule')
+  if (record.status === 'late') return shown('late')
+
+  const flags = getRecordFlags(record, schedule, settings, record.date)
+  if (flags.earlyLeaveMinutes > 0) return shown('early_exit')
+  if (flags.lunchExcessMinutes > 0) return shown('long_lunch')
+  return shown(record.status)
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Clock: what should this employee punch next?                               */
 /* -------------------------------------------------------------------------- */
 

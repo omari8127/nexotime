@@ -9,6 +9,7 @@ import type {
 import {
   PUNCH_TYPE_LABEL,
   calculateWeeklyHours,
+  describeStatus,
   getRecordFlags,
   scheduleDayFor,
   weekdayFromISO,
@@ -394,7 +395,9 @@ export function buildReport(type: ReportType, ctx: ReportContext): ReportResult 
         overtime: r.overtimeMinutes ? formatDuration(r.overtimeMinutes) : '—',
         early: flags && flags.earlyLeaveMinutes ? `${flags.earlyLeaveMinutes} min` : '—',
         late: r.lateMinutes ? `${r.lateMinutes} min` : '—',
-        status: STATUS_LABEL[r.status],
+        status: ctx.settings
+          ? describeStatus(r, ctx.schedules.find((s) => s.id === r.scheduleId), ctx.settings).label
+          : STATUS_LABEL[r.status],
       }
     }),
   }

@@ -56,7 +56,7 @@ export function AttendanceTimeline({
         />
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">Estado</p>
-          <AttendanceStatusBadge status={record.status} />
+          <AttendanceStatusBadge record={record} />
         </div>
       </div>
 

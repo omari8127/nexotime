@@ -114,7 +114,7 @@ export function DashboardPage() {
           type: p.type,
           time: p.time,
           method: p.method,
-          status: r.status,
+          record: r,
         })),
       )
       .filter((x) => x.employee)
@@ -280,7 +280,7 @@ export function DashboardPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-xs font-medium tabular-nums">{formatTime12(a.time)}</p>
-                      <AttendanceStatusBadge status={a.status} />
+                      <AttendanceStatusBadge record={a.record} />
                     </div>
                   </motion.button>
                 )

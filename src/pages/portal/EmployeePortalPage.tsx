@@ -740,7 +740,7 @@ function HistoryPanel({ state }: { state: PortalState }) {
                 <p className="text-sm font-semibold">
                   {WEEKDAY_LABEL[weekdayFromISO(r.date)]} <span className="font-normal text-muted-foreground">{formatShortDate(r.date)}</span>
                 </p>
-                <AttendanceStatusBadge status={r.status} />
+                <AttendanceStatusBadge record={r} schedule={state.schedule} settings={state.company.attendanceSettings} />
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {PUNCH_ORDER.map((type) => {

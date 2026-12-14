@@ -9,12 +9,15 @@ export function PunchPill({
   type,
   time,
   edited,
+  warning,
   className,
 }: {
   type: PunchType
   time?: string | null
   /** Set by an administrator instead of the clock: shown with a small mark. */
   edited?: boolean
+  /** Why this hour deserves a look ("Retardo"…): it is painted amber instead of the movement's colour. */
+  warning?: string
   className?: string
 }) {
   if (!time) {
@@ -22,8 +25,8 @@ export function PunchPill({
   }
   return (
     <span
-      className={cn(PILL, PUNCH_STYLE[type].solid, className)}
-      title={edited ? `${PUNCH_STYLE[type].label} · ajuste manual` : PUNCH_STYLE[type].label}
+      className={cn(PILL, warning ? 'bg-amber-500 text-white' : PUNCH_STYLE[type].solid, className)}
+      title={[PUNCH_STYLE[type].label, warning, edited ? 'ajuste manual' : ''].filter(Boolean).join(' · ')}
     >
       {formatTime12(time).replace(/\.$/, '')}
       {edited ? <span aria-label="ajuste manual">*</span> : null}

@@ -53,7 +53,7 @@ import { buildWorkbookPayload, downloadCSV, downloadWorkbook } from '@/services/
 import { buildFullAttendanceReport, buildReport } from '@/services/reportService'
 import { toast } from '@/components/ui/toast'
 import { INCIDENCIA_META, INCIDENCIA_TYPES } from '@/data/incidencias'
-import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, lunchMinutes, weekdayFromISO } from '@/lib/attendance'
+import { PUNCH_TYPE_LABEL, WEEKDAY_LABEL, describeStatus, lunchMinutes, weekdayFromISO } from '@/lib/attendance'
 import { PUNCH_LOG_TABS, buildPunchLog, matchesEmployee, type PunchLogTab } from '@/lib/punchLog'
 import { PUNCH_STYLE, compactDuration } from '@/lib/punchStyle'
 import { restoreSession } from '@/services/live/liveApi'
@@ -161,6 +161,12 @@ export function AttendancePage() {
     { label: 'Últimos 7 días', from: addDaysISO(today, -6), to: today },
     { label: 'Este mes', from: `${today.slice(0, 7)}-01`, to: today },
   ]
+
+  /** Set when the entry was not a good one, so its hour is not painted green. */
+  const entryWarning = (r: AttendanceRecord) => {
+    const shown = describeStatus(r, schedules.find((s) => s.id === r.scheduleId), company.attendanceSettings)
+    return ['late', 'off_schedule', 'rest_worked'].includes(shown.key) ? shown.label : undefined
+  }
 
   const rows = useMemo(() => {
     const withIncType = (r: AttendanceRecord) =>
@@ -631,7 +637,7 @@ export function AttendancePage() {
                               </span>
                             </TableCell>
                             <TableCell className="px-1.5 text-center">
-                              <PunchPill type="entry" time={time(r, 'entry')?.time} edited={time(r, 'entry')?.edited} />
+                              <PunchPill type="entry" time={time(r, 'entry')?.time} edited={time(r, 'entry')?.edited} warning={entryWarning(r)} />
                             </TableCell>
                             <TableCell className="hidden px-1.5 text-center xl:table-cell">
                               <PunchPill type="lunch_out" time={time(r, 'lunch_out')?.time} edited={time(r, 'lunch_out')?.edited} />
@@ -659,7 +665,7 @@ export function AttendancePage() {
                               </span>
                             </TableCell>
                             <TableCell className="whitespace-nowrap">
-                              <AttendanceStatusBadge status={r.status} />
+                              <AttendanceStatusBadge record={r} />
                             </TableCell>
                             {editable ? (
                               <TableCell className="sticky right-0 bg-card text-right shadow-[-10px_0_10px_-10px_rgb(16_24_40/0.18)]" onClick={(e) => e.stopPropagation()}>

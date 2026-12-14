@@ -196,7 +196,7 @@ export function BranchDetailPage() {
                         {formatDuration(r.workedMinutes)}
                       </TableCell>
                       <TableCell>
-                        <AttendanceStatusBadge status={r.status} />
+                        <AttendanceStatusBadge record={r} />
                       </TableCell>
                     </TableRow>
                   )

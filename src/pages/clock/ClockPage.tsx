@@ -65,6 +65,7 @@ import { PreparingScreen } from '@/components/shared/Loaders'
 import {
   calculateWeeklyHours,
   canRegisterPunch,
+  describeStatus,
   detectNextPunch,
   getRecordFlags,
   PUNCH_TYPE_LABEL,
@@ -439,7 +440,12 @@ export function ClockPage() {
       const found: Array<{ title: string; detail: string }> = []
       const schedule = schedules.find((s) => s.id === record.scheduleId)
       const flags = getRecordFlags(record, schedule, company.attendanceSettings, today)
-      if (type === 'entry' && record.lateMinutes > 0) {
+      const shown = describeStatus(record, schedule, company.attendanceSettings)
+      if (type === 'entry' && shown.key === 'rest_worked') {
+        found.push({ title: 'Día de descanso', detail: 'Hoy no está en tu horario: queda marcado como trabajado en descanso.' })
+      } else if (type === 'entry' && shown.key === 'off_schedule') {
+        found.push({ title: 'Fuera de horario', detail: 'Esta entrada está lejos de tu horario. Si es un error, avisa a tu jefe o a RH.' })
+      } else if (type === 'entry' && record.lateMinutes > 0) {
         found.push({
           title: 'Entrada con retardo',
           detail: `Llegaste ${humanMinutes(record.lateMinutes)} después de tu hora de entrada.`,

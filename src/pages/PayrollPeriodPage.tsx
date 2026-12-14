@@ -151,6 +151,8 @@ export function PayrollPeriodPage() {
     range,
     rows,
     records: attendance,
+    schedules,
+    settings: company.attendanceSettings,
     incidencias,
     period: closed,
     generatedBy: currentUser.name,

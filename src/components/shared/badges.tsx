@@ -8,33 +8,36 @@ import {
   UserRound,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { describeStatus } from '@/lib/attendance'
+import { useDataStore } from '@/store/dataStore'
 import { CORRECTION_STATUS_META, INCIDENCIA_META, INCIDENCIA_STATUS_META } from '@/data/incidencias'
 import type {
-  AttendanceStatus,
+  AttendanceRecord,
+  AttendanceSettings,
   CaptureMethod,
   CorrectionStatus,
   DeviceStatus,
   EmployeeStatus,
   IncidenciaStatus,
   IncidenciaType,
+  Schedule,
 } from '@/types'
 
-const ATTENDANCE: Record<
-  AttendanceStatus,
-  { label: string; variant: 'success' | 'warning' | 'destructive' | 'muted' | 'default' }
-> = {
-  present: { label: 'Presente', variant: 'success' },
-  late: { label: 'Retardo', variant: 'warning' },
-  absent: { label: 'Falta', variant: 'destructive' },
-  incomplete: { label: 'Incompleto', variant: 'default' },
-  overtime: { label: 'Hora extra', variant: 'default' },
-  rest: { label: 'Descanso', variant: 'muted' },
-}
-
-export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) {
-  const s = ATTENDANCE[status]
+/** `schedule` and `settings` are given by screens that do not work from the panel's data (the portal). */
+export function AttendanceStatusBadge({
+  record,
+  schedule,
+  settings,
+}: {
+  record: AttendanceRecord
+  schedule?: Schedule
+  settings?: AttendanceSettings
+}) {
+  const stored = useDataStore((s) => s.schedules.find((x) => x.id === record.scheduleId))
+  const companySettings = useDataStore((s) => s.company.attendanceSettings)
+  const s = describeStatus(record, schedule ?? stored, settings ?? companySettings)
   return (
-    <Badge variant={s.variant} className="gap-1.5">
+    <Badge variant={s.tone} className="gap-1.5">
       <span className="h-1.5 w-1.5 rounded-full bg-current" />
       {s.label}
     </Badge>

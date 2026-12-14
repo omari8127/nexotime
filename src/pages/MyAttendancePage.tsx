@@ -338,7 +338,7 @@ export function MyAttendancePage() {
             {selectedRecord && selectedRecord.punches.length > 0 ? (
               <>
                 <div className="flex items-center justify-between">
-                  <AttendanceStatusBadge status={selectedRecord.status} />
+                  <AttendanceStatusBadge record={selectedRecord} />
                   <span className="tabular-nums text-muted-foreground">
                     {formatDuration(selectedRecord.workedMinutes)} trabajadas
                   </span>

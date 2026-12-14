@@ -167,7 +167,7 @@ export function DayEditDialog({
             <span className="flex items-center gap-2">
               <span className="font-semibold">Estado actual:</span>
               {record && record.punches.length > 0 ? (
-                <AttendanceStatusBadge status={record.status} />
+                <AttendanceStatusBadge record={record} />
               ) : (
                 <span className="text-muted-foreground">Sin checadas</span>
               )}

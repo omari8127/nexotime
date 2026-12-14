@@ -197,7 +197,7 @@ export function LegalEvidenceDialog({
                           {r.overtimeMinutes ? formatDuration(r.overtimeMinutes) : '—'}
                         </TableCell>
                         <TableCell>
-                          <AttendanceStatusBadge status={r.status} />
+                          <AttendanceStatusBadge record={r} />
                         </TableCell>
                       </TableRow>
                     )

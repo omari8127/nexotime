@@ -2,8 +2,8 @@
  * The Excel / CSV a payroll clerk takes away from a period: a cover sheet, the per-employee numbers (hours
  * as decimals, ready to multiply by a rate), the day-by-day detail and the approved incidencias.
  */
-import type { AttendanceRecord, Incidencia, PayrollEmployeeRow, PayrollPeriod } from '@/types'
-import { WEEKDAY_LABEL, weekdayFromISO } from '@/lib/attendance'
+import type { AttendanceRecord, AttendanceSettings, Incidencia, PayrollEmployeeRow, PayrollPeriod, Schedule } from '@/types'
+import { WEEKDAY_LABEL, describeStatus, weekdayFromISO } from '@/lib/attendance'
 import { INCIDENCIA_META } from '@/data/incidencias'
 import { formatPeriod, hoursDecimal, SUMMARY_COLUMNS, summaryRows, type PeriodRange } from '@/lib/payrollPeriod'
 import { STATUS_LABEL } from '@/services/reportService'
@@ -15,6 +15,9 @@ export interface PayrollExportInput {
   /** The numbers to export: the frozen ones for a closed period, the current ones for a preview. */
   rows: PayrollEmployeeRow[]
   records: AttendanceRecord[]
+  /** With both, each day says the same as on screen ("Salida anticipada"…). */
+  schedules?: Schedule[]
+  settings?: AttendanceSettings
   incidencias: Incidencia[]
   /** Set when the period is closed (and not reopened). */
   period?: PayrollPeriod
@@ -104,7 +107,9 @@ export function buildPayrollSheets(input: PayrollExportInput): WorkbookPayload[]
           worked: hoursDecimal(r.workedMinutes),
           lateMinutes: r.lateMinutes,
           overtime: hoursDecimal(r.overtimeMinutes),
-          status: STATUS_LABEL[r.status],
+          status: input.settings
+            ? describeStatus(r, input.schedules?.find((s) => s.id === r.scheduleId), input.settings).label
+            : STATUS_LABEL[r.status],
           note: r.note ?? '',
         }
       }),
