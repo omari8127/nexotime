@@ -127,8 +127,13 @@ export async function flushQueue(): Promise<{ sent: number; remaining: number; r
   useSyncStore.getState().setSyncing(true)
   let sent = 0
   let rejected = 0
+  // The queue is read again after each send: a punch made while another was uploading goes out now
+  // too, instead of waiting for the next retry. Each one is tried once per run.
+  const tried = new Set<string>()
+  const stamp = (q: QueueItem) => `${q.key}|${q.queuedAt}`
   try {
-    for (const item of readQueue()) {
+    for (let item = readQueue()[0]; item; item = readQueue().find((q) => !tried.has(stamp(q)))!) {
+      tried.add(stamp(item))
       try {
         await run(item)
         writeQueue(readQueue().filter((q) => q.key !== item.key || q.queuedAt !== item.queuedAt))

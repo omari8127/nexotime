@@ -210,6 +210,24 @@ async function employeeRows(db: ReturnType<typeof client>, companyId: string): P
   return old.data ?? []
 }
 
+/** Supabase hands out at most 1,000 rows per request, so the attendance is read in pages. */
+async function attendanceRows(db: ReturnType<typeof client>, companyId: string, since?: string) {
+  const PAGE = 1000
+  const rows: Record<string, unknown>[] = []
+  while (rows.length < 5000) {
+    let query = db.from('attendance_records').select('*').eq('company_id', companyId)
+    if (since) query = query.gte('date', since)
+    const res = await query
+      .order('date', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + PAGE - 1)
+    if (res.error) return { data: null, error: res.error }
+    rows.push(...res.data)
+    if (res.data.length < PAGE) break
+  }
+  return { data: rows, error: null }
+}
+
 async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
   const db = client()
   const { data: authData } = await db.auth.getUser()
@@ -234,7 +252,7 @@ async function fetchLiveBundle(companyId: string): Promise<LiveBundle> {
     db.from('profiles').select('*').eq('company_id', companyId),
     employeeRows(db, companyId),
     db.from('devices').select('*').eq('company_id', companyId),
-    db.from('attendance_records').select('*').eq('company_id', companyId).order('date', { ascending: false }).limit(5000),
+    attendanceRows(db, companyId),
     db.from('audit_log').select('*').eq('company_id', companyId).order('created_at', { ascending: false }).limit(500),
     db.from('incidencias').select('*').eq('company_id', companyId).order('from_date', { ascending: false }),
     // Tablas nuevas: si la migración aún no se corrió, la lista simplemente llega vacía.
@@ -311,14 +329,7 @@ export async function fetchClockPeople(companyId: string): Promise<ClockPeople> 
 }
 
 export async function fetchRecentAttendance(companyId: string, since: string): Promise<AttendanceRecord[]> {
-  const res = await client()
-    .from('attendance_records')
-    .select('*')
-    .eq('company_id', companyId)
-    .gte('date', since)
-    .order('date', { ascending: false })
-    .limit(5000)
-  return (check(res) ?? []).map(attendanceFromRow)
+  return (check(await attendanceRows(client(), companyId, since)) ?? []).map(attendanceFromRow)
 }
 
 /* ---------------------------------------------------------------------------
@@ -528,14 +539,13 @@ export async function liveDeleteIncidencia(id: string) {
   if (error) throw new Error(error.message)
 }
 
-/** Audit rows are append-only: no update/delete policy exists, so a replayed
- *  write must be a "do nothing on conflict" insert. */
+/** Audit rows are append-only: a replayed write that finds its row already there is done. It is a
+ *  plain insert because "on conflict do nothing" also demands permission to READ the audit log,
+ *  which supervisors and the reloj do not have. */
 export async function liveInsertAudit(entry: AuditLog) {
   const db = client()
-  const { error } = await db
-    .from('audit_log')
-    .upsert(auditToRow(entry), { onConflict: 'id', ignoreDuplicates: true })
-  if (error) throw new Error(error.message)
+  const { error } = await db.from('audit_log').insert(auditToRow(entry))
+  if (error && error.code !== '23505') throw new Error(error.message)
 }
 
 export async function liveUpdateProfile(id: string, patch: Partial<User>) {

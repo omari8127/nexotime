@@ -71,6 +71,15 @@ describe('cola de checadas sin conexión', () => {
     expect(await flushQueue()).toEqual({ sent: 2, remaining: 0, rejected: 0 })
   })
 
+  it('lo que se checa mientras otra se está enviando sale en la misma vuelta', async () => {
+    upsertAttendance.mockImplementationOnce(async () => {
+      enqueue({ kind: 'attendance', payload: record('A', 'e2', '2026-10-04', 1) })
+    })
+    upsertAttendance.mockResolvedValue(undefined)
+    enqueue({ kind: 'attendance', payload: record('A', 'e1', '2026-10-04', 1) })
+    expect(await flushQueue()).toEqual({ sent: 2, remaining: 0, rejected: 0 })
+  })
+
   it('si sigue sin red, conserva todo y no descarta nada', async () => {
     upsertAttendance.mockRejectedValue(new Error('Failed to fetch'))
     enqueue({ kind: 'attendance', payload: record('A', 'e1', '2026-10-04', 1) })

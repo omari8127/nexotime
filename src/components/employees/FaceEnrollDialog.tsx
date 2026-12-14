@@ -626,7 +626,7 @@ export function FaceEnrollDialog({
                   : 'El empleado da su consentimiento para registrar su rostro con fines de control de asistencia.'}
               </span>
             </label>
-            <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted-foreground">
               <span>Las indicaciones también se dicen en voz alta.</span>
               {resolution ? <p className="text-xs text-muted-foreground">Cámara: {resolution}</p> : null}
             {cameraState === 'error' ? <Button variant="secondary" onClick={restart}>Reintentar cámara</Button> : null}
