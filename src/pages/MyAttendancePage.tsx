@@ -8,17 +8,12 @@ import {
   ChevronRight,
   Clock3,
   Hourglass,
-  LogIn,
-  LogOut,
   PencilLine,
-  Utensils,
-  UtensilsCrossed,
 } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/shared/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { toast } from '@/components/ui/toast'
 import {
   AttendanceStatusBadge,
   CorrectionStatusBadge,
@@ -29,11 +24,10 @@ import {
 import { CorrectionRequestDialog } from '@/components/attendance/CorrectionRequestDialog'
 import { useDataStore } from '@/store/dataStore'
 import { holidayOn } from '@/lib/holidays'
-import { useLiveClock, formatClockTime } from '@/hooks/useLiveClock'
+import { useLiveClock } from '@/hooks/useLiveClock'
 import { useToday } from '@/hooks/useToday'
 import {
   PUNCH_TYPE_LABEL,
-  canRegisterPunch,
   getRecordFlags,
   presenceOf,
 } from '@/lib/attendance'
@@ -47,13 +41,6 @@ const MONTHS = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
 const WEEK_HEAD = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
-
-const PUNCH_BUTTONS: Array<{ type: PunchType; label: string; Icon: typeof LogIn }> = [
-  { type: 'entry', label: 'Entrada', Icon: LogIn },
-  { type: 'lunch_out', label: 'Salida a comida', Icon: Utensils },
-  { type: 'lunch_in', label: 'Regreso de comida', Icon: UtensilsCrossed },
-  { type: 'exit', label: 'Salida', Icon: LogOut },
-]
 
 const PRESENCE_LABEL = {
   none: { label: 'Sin entrada hoy', variant: 'muted' as const },
@@ -97,7 +84,6 @@ export function MyAttendancePage() {
   const incidencias = useDataStore((s) => s.incidencias)
   const corrections = useDataStore((s) => s.corrections)
   const company = useDataStore((s) => s.company)
-  const registerPunch = useDataStore((s) => s.registerPunch)
 
   const employee = employees.find((e) => e.id === currentUser.employeeId)
   const schedule = schedules.find((s) => s.id === employee?.scheduleId)
@@ -187,21 +173,6 @@ export function MyAttendancePage() {
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
   }
 
-  const doPunch = (type: PunchType) => {
-    try {
-      registerPunch({
-        employeeId: employee.id,
-        type,
-        time: formatClock24(now),
-        method: 'app',
-        date: workDate,
-      })
-      toast.success(`${PUNCH_TYPE_LABEL[type]} registrada`, formatTime12(formatClock24(now)))
-    } catch (e) {
-      toast.error('No se pudo registrar', e instanceof Error ? e.message : undefined)
-    }
-  }
-
   const selectedRecord = recordByDate.get(selected)
   const selectedFlags = selectedRecord
     ? getRecordFlags(selectedRecord, schedule, company.attendanceSettings, today)
@@ -222,42 +193,21 @@ export function MyAttendancePage() {
         description={`${employee.fullName} · ${employee.employeeNumber} · ${employee.position}`}
       />
 
-      {/* --- Registrar ---------------------------------------------------- */}
+      {/* --- Cómo registrar ----------------------------------------------- */}
+      {/* This screen only shows. One way to clock in (the reloj, or the phone link), so nobody believes
+          they registered from here: the database never accepted a punch made by a panel account. */}
       <Card>
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-3 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-mono text-3xl font-bold tabular-nums">{formatClockTime(now)}</p>
-              <p className="text-sm text-muted-foreground">Hoy · {formatShortDate(today)}</p>
-            </div>
+            <p className="text-sm text-muted-foreground">Hoy · {formatShortDate(today)}</p>
             <Badge variant={PRESENCE_LABEL[presence].variant}>{PRESENCE_LABEL[presence].label}</Badge>
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {PUNCH_BUTTONS.map(({ type, label, Icon }) => {
-              const blocked = canRegisterPunch(todayRecord?.punches ?? [], type, company.attendanceSettings)
-              const done = todayRecord?.punches.find((p) => p.type === type)
-              return (
-                <Button
-                  key={type}
-                  size="xl"
-                  variant={blocked ? 'secondary' : 'default'}
-                  disabled={!!blocked}
-                  title={blocked ?? undefined}
-                  onClick={() => doPunch(type)}
-                  className="h-auto flex-col gap-1 py-4 text-base"
-                >
-                  <Icon className="h-6 w-6" />
-                  {label}
-                  <span className="text-xs font-normal opacity-80">
-                    {done ? formatTime12(done.time) : blocked ? 'No disponible' : 'Registrar ahora'}
-                  </span>
-                </Button>
-              )
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Solo puedes registrar tus propios movimientos. Si olvidaste uno, solicita una corrección: un
-            revisor autorizado la aprueba y queda en auditoría.
+          <p className="text-lg font-semibold leading-snug text-foreground">
+            Para registrar tu entrada o salida usa el reloj checador de la entrada.
+          </p>
+          <p className="text-base text-muted-foreground">
+            Si tu empresa te permite checar con el celular, abre el link que te mandaron. Aquí solo consultas
+            tus registros; si falta uno, toca "Solicitar corrección".
           </p>
         </CardContent>
       </Card>

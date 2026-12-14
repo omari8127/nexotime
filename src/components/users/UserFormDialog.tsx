@@ -129,7 +129,7 @@ export function UserFormDialog({
           <DialogDescription>
             {user
               ? `${user.name} · ${user.email}`
-              : 'Da acceso al panel (RH, supervisor…) o al portal "Mi asistencia" de un empleado.'}
+              : 'Da acceso al panel (RH, supervisor…). Para que un empleado cheque no hace falta crear un usuario.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -172,6 +172,12 @@ export function UserFormDialog({
             />
             <p className="text-xs text-muted-foreground">{ROLES[role].description}</p>
             {isSelf ? <p className="text-xs text-warning">No puedes cambiar tu propio rol.</p> : null}
+            {role === 'employee' ? (
+              <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+                Esta cuenta es solo para consultar. Para checar, el empleado usa el reloj de la entrada o su link
+                del celular: Empleados → menú ⋯ → Copiar link para empleado.
+              </p>
+            ) : null}
             {role === 'kiosk' ? (
               <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
                 Pensada para la tablet que usa el personal. Ponle un correo propio (por ejemplo

@@ -93,7 +93,7 @@ export const ROLES: Record<RoleKey, Role> = {
     key: 'employee',
     label: 'Empleado',
     description:
-      'Registra su asistencia y consulta únicamente sus propios registros. Solicita correcciones; no puede modificarlas directamente.',
+      'Solo consulta sus propios registros y solicita correcciones. No registra asistencia desde esta cuenta.',
     permissions: ['self.view'],
   },
   kiosk: {
