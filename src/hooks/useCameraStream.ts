@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { openCamera, tuneCamera, waitForFreshFrame } from '@/lib/camera'
+import { tuneCamera, waitForFreshFrame } from '@/lib/camera'
+import { borrowCamera, returnCamera } from '@/lib/sharedCamera'
 
 export type CameraState = 'starting' | 'ready' | 'error'
 
@@ -48,8 +49,8 @@ export function useCameraStream(active = true, { hd = false, facingMode = 'user'
     }
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Cámara no disponible')
-      const s = await openCamera(navigator.mediaDevices, hd, facingMode)
-      if (cancelled) { s.getTracks().forEach((t) => t.stop()); return }
+      const s = await borrowCamera(navigator.mediaDevices, hd, facingMode)
+      if (cancelled) { returnCamera(s); return }
       stream = s
       const video = videoRef.current
       if (!video) throw new Error('Vista de cámara no disponible')
@@ -90,7 +91,10 @@ export function useCameraStream(active = true, { hd = false, facingMode = 'user'
       cancelled = true
       stopMeasuring()
       clearTimeout(playTimer)
-      stream?.getTracks().forEach((t) => { t.onended = null; t.stop() })
+      if (stream) {
+        stream.getTracks().forEach((t) => { t.onended = null })
+        returnCamera(stream)
+      }
       if (attached?.srcObject === stream) attached.srcObject = null
     }
   }, [active, hd, facingMode, attempt])

@@ -50,6 +50,7 @@ import { useUpdateStore } from '@/lib/appUpdate'
 import { useSyncStore } from '@/store/syncStore'
 import { applyTheme, useUIStore } from '@/store/uiStore'
 import { KIOSK_DEFAULTS, idleReturnMs, kioskDevice, pickKioskBranch, punchableEmployees, resolveKiosk } from '@/lib/kiosk'
+import { borrowCamera, keepCameraOpen } from '@/lib/sharedCamera'
 import { CODE_ERROR_TEXT, credentialValue, findEmployeeByCode } from '@/lib/credentials'
 import { useClockReader, useLiveClock, formatClockTime } from '@/hooks/useLiveClock'
 import { useFullscreen } from '@/hooks/useFullscreen'
@@ -177,6 +178,15 @@ export function ClockPage() {
     return () => cancelAnimationFrame(id)
   }, [wantsFace])
   useWakeLock() // a clock at the entrance must not go dark
+  // One permission for the camera: it stays open while the reloj is on screen. A real reloj opens it
+  // right away, so whoever sets up the tablet answers the question, not the first employee.
+  useEffect(() => {
+    keepCameraOpen(true)
+    if (mode === 'live' && navigator.mediaDevices) {
+      void borrowCamera(navigator.mediaDevices).catch(() => undefined)
+    }
+    return () => keepCameraOpen(false)
+  }, [mode])
   // The QR / barcode reader too, so the first badge of the day is read at once.
   useEffect(() => {
     void prepareCodeReader().catch(() => undefined)

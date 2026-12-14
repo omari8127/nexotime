@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { CameraOff, LoaderCircle } from 'lucide-react'
 import { videoFrameCanvas } from '@/lib/camera'
+import { borrowCamera, returnCamera } from '@/lib/sharedCamera'
 import { prepareCodeReader, readCode, type ScanKind } from '@/lib/codeReader'
 import { encodePhotoCapture, KIOSK_PHOTO_MAX_SIDE, type PhotoCapture } from '@/lib/photoEvidence'
 
@@ -79,10 +80,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; o
 
     const start = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-        })
+        stream = await borrowCamera(navigator.mediaDevices)
       } catch (err) {
         if (stopped) return
         setMessage(describeCameraError(err))
@@ -91,7 +89,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; o
       }
       const video = videoRef.current
       if (stopped || !video) {
-        stream.getTracks().forEach((t) => t.stop())
+        returnCamera(stream)
         return
       }
       // Cameras that can focus by themselves should keep doing it while the badge moves closer.
@@ -118,7 +116,7 @@ export const CameraScanner = forwardRef<CameraScannerHandle, { kind: ScanKind; o
     return () => {
       stopped = true
       if (timer) clearTimeout(timer)
-      stream?.getTracks().forEach((t) => t.stop())
+      if (stream) returnCamera(stream)
     }
   }, [kind])
 
