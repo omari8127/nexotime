@@ -253,7 +253,7 @@ export function WelcomePage() {
   return (
     <div className="min-h-dvh overflow-x-clip bg-white font-sans text-slate-900 antialiased">
       {/* --- Barra superior ---------------------------------------------------- */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md nx-safe-x">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-8">
           <Link to="/bienvenida" aria-label="NEXOTIME, inicio" className="rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200">
             <Wordmark compact />
@@ -626,7 +626,7 @@ export function WelcomePage() {
           </div>
         </div>
 
-        <footer className="mt-12 flex flex-col gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-12 pb-[env(safe-area-inset-bottom)] flex flex-col gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <Wordmark />
           <LegalLinks className="text-slate-500 hover:text-slate-900" />
           <p className="text-xs text-slate-500">{copyrightLine()}</p>

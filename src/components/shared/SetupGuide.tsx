@@ -41,7 +41,7 @@ export function SetupGuide() {
   return (
     <aside
       aria-label="Primeros pasos"
-      className="fixed bottom-3 right-3 z-30 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card shadow-xl shadow-slate-900/15"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] z-30 w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-border bg-card shadow-xl shadow-slate-900/15"
     >
       <button type="button" onClick={toggle} aria-expanded={!collapsed} className="flex w-full items-center gap-2 px-4 py-3 text-left">
         <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">

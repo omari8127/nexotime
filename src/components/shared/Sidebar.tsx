@@ -64,7 +64,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div
       className={cn(
-        'flex h-full flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-200',
+        'flex h-full flex-col bg-sidebar pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] text-sidebar-foreground transition-[width] duration-200',
         collapsed ? 'w-[68px]' : 'w-[248px]',
       )}
     >

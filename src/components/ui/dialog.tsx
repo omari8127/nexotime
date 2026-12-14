@@ -51,7 +51,7 @@ export function DialogContent({ children, className, hideClose, onClose }: Dialo
     onOpenChange(false)
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))]">
       <motion.div
         className="absolute inset-0 bg-slate-950/45"
         initial={{ opacity: 0 }}
@@ -65,7 +65,7 @@ export function DialogContent({ children, className, hideClose, onClose }: Dialo
         aria-modal="true"
         className={cn(
           'relative z-10 w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl',
-          'max-h-[calc(100dvh-2rem)] overflow-y-auto',
+          'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto',
           className,
         )}
         initial={{ opacity: 0, y: 8 }}

@@ -66,7 +66,7 @@ export function PublicPage({
       className="flex min-h-dvh flex-col bg-white font-sans text-slate-900 antialiased"
       style={PUBLIC_VARS}
     >
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-md nx-safe-x">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           {bare ? (
             <Wordmark />
@@ -95,7 +95,7 @@ export function PublicPage({
 
       <main className={cn('flex-1', mainClassName)}>{children}</main>
 
-      <footer className="border-t border-slate-200">
+      <footer className="border-t border-slate-200 pb-[env(safe-area-inset-bottom)] nx-safe-x">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <LegalLinks className="text-slate-500 hover:text-slate-900" />
           <p className="text-xs text-slate-500">{copyrightLine()}</p>

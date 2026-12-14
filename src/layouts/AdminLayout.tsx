@@ -55,7 +55,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setMobileNav(false)}
-              className="absolute right-4 top-4 rounded-lg bg-card p-2 text-foreground shadow-md"
+              className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] rounded-lg bg-card p-2 text-foreground shadow-md"
             >
               <X className="h-5 w-5" />
             </button>
@@ -88,8 +88,8 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
+        <main className="nx-safe-x flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1180px] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
             <Suspense fallback={<PageSkeleton />}>
               <Outlet />
             </Suspense>

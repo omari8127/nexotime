@@ -332,7 +332,7 @@ function Panel({
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-card">
+      <header className="border-b border-border bg-card pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <NexotimeLogo tone="dark" />

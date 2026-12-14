@@ -39,7 +39,7 @@ export function CookieNotice() {
     <div
       role="region"
       aria-label="Aviso de cookies"
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-4 text-slate-900 shadow-2xl shadow-slate-900/15 ring-1 ring-slate-200 sm:flex-row sm:items-center"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-4 text-slate-900 shadow-2xl shadow-slate-900/15 ring-1 ring-slate-200 sm:flex-row sm:items-center"
     >
       <Cookie className="hidden h-5 w-5 shrink-0 text-slate-400 sm:block" aria-hidden />
       <p className="flex-1 text-sm leading-relaxed text-slate-600">

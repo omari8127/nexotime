@@ -601,7 +601,7 @@ export function ClockPage() {
     <div className="nx-safe-x grid min-h-dvh content-start bg-slate-100 text-slate-900 land:grid-cols-[minmax(200px,30%)_minmax(0,1fr)] lg:grid-cols-[minmax(340px,40%)_minmax(0,1fr)] lg:content-stretch">
       <InstallAppBanner floating />
       {checking ? (
-        <div role="status" className="fixed inset-x-0 bottom-6 z-50 mx-auto flex w-fit items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
+        <div role="status" className="fixed inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-50 mx-auto flex w-fit items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
           <LoaderCircle className="h-4 w-4 animate-spin" /> Un momento…
         </div>
       ) : null}

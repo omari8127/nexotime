@@ -57,7 +57,7 @@ const STYLE: Record<ToastVariant, { box: string; disc: string }> = {
 export function Toaster() {
   const { toasts, dismiss } = useToastStore()
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2.5 px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-[100] flex flex-col items-center gap-2.5 px-4">
       <AnimatePresence>
         {toasts.map((t) => {
           const Icon = ICONS[t.variant]
